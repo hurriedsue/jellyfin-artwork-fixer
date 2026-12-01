@@ -13,6 +13,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the backdrop width, in pixels, below which a backdrop counts as low resolution.</summary>
     public int MinBackdropWidth { get; set; } = 1280;
 
+    /// <summary>Gets or sets the logo width, in pixels, below which a logo counts as low-resolution.</summary>
+    public int MinLogoWidth { get; set; } = 500;
+
     /// <summary>Gets or sets a value indicating whether image sizes are checked (one request per title, cached).</summary>
     public bool CheckResolution { get; set; } = true;
 
