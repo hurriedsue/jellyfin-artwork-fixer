@@ -88,6 +88,7 @@
 .afx-cmp .afx-cmp-b { clip-path: inset(0 0 0 var(--cut)); }
 .afx-cmp::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--cut); width: 2px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.6); }
 .afx-cmp.is-zoom img { transform: scale(3); }
+.afx-cmp.is-poster { aspect-ratio: 2 / 3; max-width: 420px; margin: 0 auto; }
 .afx-cmp-l, .afx-cmp-r { position: absolute; top: 0.5em; padding: 0.15em 0.55em; border-radius: 4px; background: rgba(0,0,0,.65); font-size: 0.8em; z-index: 1; }
 .afx-cmp-l { left: 0.5em; } .afx-cmp-r { right: 0.5em; }
 .afx-lx { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1em; }
@@ -133,7 +134,7 @@
     </label>
     <button type="button" class="afx-btn afx-primary" id="afxScan">Scan Library</button>
     <button type="button" class="afx-btn" id="afxRescan" title="Forget saved image sizes and check them again">Recheck Sizes</button>
-    <button type="button" class="afx-btn" id="afxUpAll" disabled title="AI-upscale every low-resolution backdrop in the list below. Set up the upscaler in Settings first.">Upscale All Low-Res Backdrops</button>
+    <button type="button" class="afx-btn" id="afxUpAll" disabled title="AI-upscale every low-resolution poster and backdrop in the list below. Set up the upscaler in Settings first.">Upscale All Low-Res Artwork</button>
     <button type="button" class="afx-btn" id="afxUpStop" style="display:none">Stop</button>
 </div>
 <div class="afx-progress" id="afxProgress"><i></i></div>
@@ -157,14 +158,22 @@
         <label class="afx-check"><input type="checkbox" id="afxCheckRes" /> Check image sizes (one request per title, then saved)</label>
         <label class="afx-check"><input type="checkbox" id="afxFlagLogo" /> List titles with no logo</label>
     </div>
-    <h3 class="afx-h3">Backdrop Upscaling</h3>
+    <h3 class="afx-h3">AI Upscaling</h3>
     <p class="afx-upstatus" id="afxUpStatus">Checking…</p>
     <div class="afx-bar">
         <button type="button" class="afx-btn" id="afxUpInstall">Download Upscaler</button>
         <button type="button" class="afx-btn" id="afxUpTest" style="display:none">Test Upscaler</button>
     </div>
     <div class="afx-bar">
-        <label class="afx-field">Upscale To
+        <label class="afx-field">Poster Upscale To
+            <select id="afxUpPosterWidth">
+                <option value="1000">1000 Wide</option>
+                <option value="1500">1500 Wide</option>
+                <option value="2000">2000 Wide</option>
+                <option value="3000">3000 Wide</option>
+            </select>
+        </label>
+        <label class="afx-field">Backdrop Upscale To
             <select id="afxUpWidth">
                 <option value="1920">1920 Wide (Full HD)</option>
                 <option value="2560">2560 Wide (QHD)</option>
@@ -225,7 +234,7 @@
     var $ = function (id) { return document.getElementById(id); };
 
     var cfg = { MinPosterWidth: 600, MinBackdropWidth: 1280, CheckResolution: true, FlagMissingLogo: false, PreferredLanguage: 'en',
-        UpscaleTargetWidth: 3840, UpscaleModel: 'realesrgan-x4plus', KeepOriginals: true };
+        UpscaleTargetWidth: 3840, PosterTargetWidth: 2000, UpscaleModel: 'realesrgan-x4plus', KeepOriginals: true };
     var all = [];        // every scanned title
     var shown = 0;       // how many of the filtered list are on screen
     var scanning = false;
@@ -272,6 +281,7 @@
                 if (typeof c.FlagMissingLogo === 'boolean') cfg.FlagMissingLogo = c.FlagMissingLogo;
                 if (c.PreferredLanguage) cfg.PreferredLanguage = c.PreferredLanguage;
                 if (c.UpscaleTargetWidth) cfg.UpscaleTargetWidth = c.UpscaleTargetWidth;
+                if (c.PosterTargetWidth) cfg.PosterTargetWidth = c.PosterTargetWidth;
                 if (c.UpscaleModel) cfg.UpscaleModel = c.UpscaleModel;
                 if (typeof c.KeepOriginals === 'boolean') cfg.KeepOriginals = c.KeepOriginals;
             }
@@ -282,6 +292,8 @@
             $('afxPrefLang').value = cfg.PreferredLanguage;
             $('afxUpWidth').value = String(cfg.UpscaleTargetWidth);
             if (!$('afxUpWidth').value) $('afxUpWidth').value = '3840';
+            $('afxUpPosterWidth').value = String(cfg.PosterTargetWidth);
+            if (!$('afxUpPosterWidth').value) $('afxUpPosterWidth').value = '2000';
             $('afxUpModel').value = cfg.UpscaleModel;
             if (!$('afxUpModel').value) $('afxUpModel').value = 'realesrgan-x4plus';
             $('afxKeepOrig').checked = cfg.KeepOriginals;
@@ -295,6 +307,7 @@
         cfg.FlagMissingLogo = $('afxFlagLogo').checked;
         cfg.PreferredLanguage = ($('afxPrefLang').value || 'en').trim().toLowerCase();
         cfg.UpscaleTargetWidth = parseInt($('afxUpWidth').value, 10) || 3840;
+        cfg.PosterTargetWidth = parseInt($('afxUpPosterWidth').value, 10) || 2000;
         cfg.UpscaleModel = $('afxUpModel').value || 'realesrgan-x4plus';
         cfg.KeepOriginals = $('afxKeepOrig').checked;
         Dashboard.showLoadingMsg();
@@ -306,6 +319,7 @@
             c.FlagMissingLogo = cfg.FlagMissingLogo;
             c.PreferredLanguage = cfg.PreferredLanguage;
             c.UpscaleTargetWidth = cfg.UpscaleTargetWidth;
+            c.PosterTargetWidth = cfg.PosterTargetWidth;
             c.UpscaleModel = cfg.UpscaleModel;
             c.KeepOriginals = cfg.KeepOriginals;
             return ApiClient.updatePluginConfiguration(PLUGIN_ID, c);
@@ -814,36 +828,48 @@
         return { blob: out, w: w, h: h };
     }
 
-    async function upscaleBackdrop(it) {
-        var orig = await fetchImage(it.id, 'Backdrop');
+    var KIND = { Backdrop: 'backdrop', Primary: 'poster' };
+
+    function targetWidth(type) { return type === 'Primary' ? cfg.PosterTargetWidth : cfg.UpscaleTargetWidth; }
+
+    async function upscaleImage(it, type) {
+        var orig = await fetchImage(it.id, type);
         var ob = await createImageBitmap(orig), ow = ob.width, oh = ob.height;
         if (ob.close) ob.close();
         var big = await upscaleBlob(orig);
-        var out = await toJpegAtWidth(big, cfg.UpscaleTargetWidth);
-        return { orig: orig, ow: ow, oh: oh, blob: out.blob, w: out.w, h: out.h };
+        var out = await toJpegAtWidth(big, targetWidth(type));
+        return { type: type, orig: orig, ow: ow, oh: oh, blob: out.blob, w: out.w, h: out.h };
     }
 
     async function upscaleAll() {
         if (up.busy || scanning) return;
-        var list = filtered().filter(function (it) { return it.problems.indexOf('lowbd') >= 0; });
-        if (!list.length) { setStatus('No low-resolution backdrops in the current list. Scan first, or change the filters.'); return; }
-        if (!confirm('Upscale ' + list.length + ' low-resolution backdrop' + (list.length === 1 ? '' : 's') + ' to ' + cfg.UpscaleTargetWidth + ' pixels wide?\n\n' +
-            (cfg.KeepOriginals ? 'A copy of each original is kept, so you can restore it from the title’s Fix Artwork window.' : 'Keep Originals is off, so the current backdrops will not be kept.'))) return;
+        var jobs = [];
+        filtered().forEach(function (it) {
+            if (it.problems.indexOf('lowpri') >= 0) jobs.push({ it: it, type: 'Primary' });
+            if (it.problems.indexOf('lowbd') >= 0) jobs.push({ it: it, type: 'Backdrop' });
+        });
+        if (!jobs.length) { setStatus('No low-resolution posters or backdrops in the current list. Scan first, or change the filters.'); return; }
+        var np = jobs.filter(function (j) { return j.type === 'Primary'; }).length, nb = jobs.length - np;
+        var parts = [];
+        if (np) parts.push(np + ' poster' + (np === 1 ? '' : 's') + ' (to ' + cfg.PosterTargetWidth + ' px wide)');
+        if (nb) parts.push(nb + ' backdrop' + (nb === 1 ? '' : 's') + ' (to ' + cfg.UpscaleTargetWidth + ' px wide)');
+        if (!confirm('Upscale ' + parts.join(' and ') + '?\n\nTo do only posters or only backdrops, set the Problem filter first.\n\n' +
+            (cfg.KeepOriginals ? 'A copy of each original is kept, so you can restore it from the title’s Fix Artwork window.' : 'Keep Originals is off, so the current images will not be kept.'))) return;
         up.busy = true; up.stop = false;
         $('afxUpAll').style.display = 'none'; $('afxUpStop').style.display = '';
         $('afxScan').disabled = $('afxRescan').disabled = true;
         var ok = 0, failed = [];
-        for (var i = 0; i < list.length && !up.stop; i++) {
-            var it = list[i];
-            setProgress(i / list.length);
-            setStatus('Upscaling ' + (i + 1) + ' of ' + list.length + ': ' + it.name + '…');
+        for (var i = 0; i < jobs.length && !up.stop; i++) {
+            var it = jobs[i].it, type = jobs[i].type;
+            setProgress(i / jobs.length);
+            setStatus('Upscaling ' + (i + 1) + ' of ' + jobs.length + ': ' + it.name + ' (' + KIND[type] + ')…');
             try {
-                var r = await upscaleBackdrop(it);
-                await replaceImage(it, 'Backdrop', r.blob, r.orig);
-                await applied(it, 'Backdrop');
+                var r = await upscaleImage(it, type);
+                await replaceImage(it, type, r.blob, r.orig);
+                await applied(it, type);
                 ok++;
             } catch (e) {
-                failed.push(it.name + ' (' + (e && e.message ? e.message : e) + ')');
+                failed.push(it.name + ' ' + KIND[type] + ' (' + (e && e.message ? e.message : e) + ')');
             }
         }
         setProgress(null);
@@ -851,7 +877,7 @@
         $('afxUpAll').style.display = ''; $('afxUpStop').style.display = 'none'; $('afxUpStop').textContent = 'Stop';
         $('afxScan').disabled = $('afxRescan').disabled = false;
         renderUpStatus();
-        setStatus((up.stop ? 'Stopped. ' : '') + 'Upscaled ' + ok + ' backdrop' + (ok === 1 ? '' : 's') + '.' + (failed.length ? ' Failed: ' + failed.join('; ') : ''));
+        setStatus((up.stop ? 'Stopped. ' : '') + 'Upscaled ' + ok + ' image' + (ok === 1 ? '' : 's') + '.' + (failed.length ? ' Failed: ' + failed.join('; ') : ''));
     }
 
     /* ---------- tool panel in the Fix Artwork window ---------- */
@@ -876,21 +902,23 @@
         if (tool.lx) return;
         var type = dlg.type, html = '';
         var mine = (tool.originals || []).filter(function (o) { return String(pick(o, 'Name')).indexOf(type.toLowerCase() + '-') === 0; });
-        if (type === 'Backdrop' && it.hasBackdrop) {
-            if (tool.result) {
+        var hasImg = type === 'Backdrop' ? it.hasBackdrop : type === 'Primary' ? it.hasPrimary : false;
+        if (hasImg) {
+            var kind = KIND[type], Kind = kind.charAt(0).toUpperCase() + kind.slice(1);
+            if (tool.result && tool.result.type === type) {
                 var r = tool.result;
-                html += '<div class="afx-toolhead"><b>Upscaled preview</b> · ' + r.ow + '×' + r.oh + ' → ' + r.w + '×' + r.h + '. Drag the slider to compare.</div>' +
-                    '<div class="afx-cmp" id="afxCmp"><img alt="Original backdrop" src="' + r.ourl + '"><img alt="Upscaled backdrop" class="afx-cmp-b" src="' + r.url + '">' +
+                html += '<div class="afx-toolhead"><b>Upscaled Preview</b> · ' + r.ow + '×' + r.oh + ' → ' + r.w + '×' + r.h + '. Drag the slider to compare.</div>' +
+                    '<div class="afx-cmp' + (type === 'Primary' ? ' is-poster' : '') + '" id="afxCmp"><img alt="Original ' + kind + '" src="' + r.ourl + '"><img alt="Upscaled ' + kind + '" class="afx-cmp-b" src="' + r.url + '">' +
                     '<span class="afx-cmp-l">Original</span><span class="afx-cmp-r">Upscaled</span></div>' +
                     '<div class="afx-toolrow"><input type="range" id="afxCmpRange" min="0" max="100" value="50" aria-label="Compare" style="flex:1 1 200px">' +
                     '<label class="afx-check"><input type="checkbox" id="afxCmpZoom"> Zoom In</label>' +
-                    '<button type="button" class="afx-btn afx-primary" data-tool="useup">Use Upscaled Backdrop</button>' +
+                    '<button type="button" class="afx-btn afx-primary" data-tool="useup">Use Upscaled ' + Kind + '</button>' +
                     '<button type="button" class="afx-btn" data-tool="discard">Discard</button></div>';
             } else {
-                var size = it.bdW ? it.bdW + '×' + it.bdH : 'unknown size';
-                html += '<div class="afx-toolrow"><span>Current backdrop: ' + size + '.</span>' +
-                    '<button type="button" class="afx-btn afx-primary" data-tool="upscale"' + (upReady() ? '' : ' disabled') + '>Upscale This Backdrop</button>' +
-                    (upReady() ? '<span class="afx-dim">AI upscaling to ' + cfg.UpscaleTargetWidth + ' pixels wide. You’ll see a preview first.</span>'
+                var w = type === 'Primary' ? it.priW : it.bdW, h = type === 'Primary' ? it.priH : it.bdH;
+                html += '<div class="afx-toolrow"><span>Current ' + kind + ': ' + (w ? w + '×' + h : 'unknown size') + '.</span>' +
+                    '<button type="button" class="afx-btn afx-primary" data-tool="upscale"' + (upReady() ? '' : ' disabled') + '>Upscale This ' + Kind + '</button>' +
+                    (upReady() ? '<span class="afx-dim">AI upscaling to ' + targetWidth(type) + ' pixels wide. You’ll see a preview first.</span>'
                         : '<span class="afx-dim">Set up the upscaler under Settings on the main page first.</span>') + '</div>';
             }
         }
@@ -914,30 +942,33 @@
         var it = dlg.item, act = b.getAttribute('data-tool');
         if (!it) return;
         if (act === 'upscale') {
+            var utype = dlg.type, ulabel = b.textContent;
             dlg.busy = true; b.disabled = true; b.textContent = 'Upscaling…';
             note('Upscaling on the server’s graphics card. This usually takes a few seconds.');
             try {
-                var r = await upscaleBackdrop(it);
+                var r = await upscaleImage(it, utype);
                 r.url = URL.createObjectURL(r.blob); r.ourl = URL.createObjectURL(r.orig);
-                if (dlg.item === it) { tool.result = r; note(''); renderTool(); }
+                if (dlg.item === it && dlg.type === utype) { tool.result = r; note(''); renderTool(); }
+                else { URL.revokeObjectURL(r.url); URL.revokeObjectURL(r.ourl); }
             } catch (err) {
                 note('Upscaling failed: ' + (err && err.message ? err.message : err), 'is-err');
-                b.disabled = false; b.textContent = 'Upscale This Backdrop';
+                b.disabled = false; b.textContent = ulabel;
             }
             dlg.busy = false;
         } else if (act === 'discard') {
             URL.revokeObjectURL(tool.result.url); URL.revokeObjectURL(tool.result.ourl); tool.result = null; renderTool();
         } else if (act === 'useup') {
+            var rtype = tool.result.type, alabel = b.textContent;
             dlg.busy = true; b.disabled = true; b.textContent = 'Applying…';
             try {
-                await replaceImage(it, 'Backdrop', tool.result.blob, tool.result.orig);
-                note('Upscaled backdrop applied' + (cfg.KeepOriginals ? '. The original was kept and can be restored here.' : '.'), 'is-ok');
+                await replaceImage(it, rtype, tool.result.blob, tool.result.orig);
+                note('Upscaled ' + KIND[rtype] + ' applied' + (cfg.KeepOriginals ? '. The original was kept and can be restored here.' : '.'), 'is-ok');
                 URL.revokeObjectURL(tool.result.url); URL.revokeObjectURL(tool.result.ourl); tool.result = null;
-                await applied(it, 'Backdrop');
+                await applied(it, rtype);
                 await loadOriginals(it);
             } catch (err) {
-                note('Could not apply the upscaled backdrop: ' + (err && err.message ? err.message : err), 'is-err');
-                b.disabled = false; b.textContent = 'Use Upscaled Backdrop';
+                note('Could not apply the upscaled ' + KIND[rtype] + ': ' + (err && err.message ? err.message : err), 'is-err');
+                b.disabled = false; b.textContent = alabel;
             }
             dlg.busy = false;
         } else if (act === 'restore') {
