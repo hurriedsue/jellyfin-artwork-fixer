@@ -21,4 +21,16 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether titles with no logo are listed.</summary>
     public bool FlagMissingLogo { get; set; } = false;
+
+    /// <summary>Gets or sets the width, in pixels, that upscaled backdrops are saved at.</summary>
+    public int UpscaleTargetWidth { get; set; } = 3840;
+
+    /// <summary>Gets or sets the width, in pixels, that upscaled posters are saved at.</summary>
+    public int PosterTargetWidth { get; set; } = 2000;
+
+    /// <summary>Gets or sets the Real-ESRGAN model used for upscaling.</summary>
+    public string UpscaleModel { get; set; } = "realesrgan-x4plus";
+
+    /// <summary>Gets or sets a value indicating whether a copy of each replaced image is kept so it can be restored.</summary>
+    public bool KeepOriginals { get; set; } = true;
 }

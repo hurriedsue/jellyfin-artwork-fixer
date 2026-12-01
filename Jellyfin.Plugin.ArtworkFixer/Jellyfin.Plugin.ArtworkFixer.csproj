@@ -8,10 +8,10 @@
 
     <AssemblyName>Jellyfin.Plugin.ArtworkFixer</AssemblyName>
     <RootNamespace>Jellyfin.Plugin.ArtworkFixer</RootNamespace>
-    <Version>1.0.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
-    <InformationalVersion>1.0.0.0</InformationalVersion>
+    <Version>1.1.0.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
+    <InformationalVersion>1.1.0.0</InformationalVersion>
     <!-- Match the Jellyfin server major version (12.x). -->
     <JellyfinVersion>12.0.0</JellyfinVersion>
   </PropertyGroup>
@@ -23,6 +23,11 @@
     <PackageReference Include="Jellyfin.Model" Version="$(JellyfinVersion)">
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ASP.NET Core is provided by the Jellyfin server; it is referenced here only to compile the API controller. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
