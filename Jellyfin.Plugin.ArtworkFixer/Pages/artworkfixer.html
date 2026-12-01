@@ -125,6 +125,7 @@
             <option value="nologo">No Logo</option>
             <option value="lowpri">Low-Resolution Poster</option>
             <option value="lowbd">Low-Resolution Backdrop</option>
+            <option value="all">All Titles</option>
         </select>
     </label>
     <label class="afx-field">Search
@@ -136,7 +137,7 @@
     <button type="button" class="afx-btn" id="afxUpStop" style="display:none">Stop</button>
 </div>
 <div class="afx-progress" id="afxProgress"><i></i></div>
-<div class="afx-status" id="afxStatus">Press “Scan Library” to begin.</div>
+<div class="afx-status" id="afxStatus">Press “Scan Library” to begin. To extract a logo for any title, scan, then set Problem to All Titles and press Extract Logo.</div>
 
 <div class="afx-list" id="afxList"></div>
 <div class="afx-more" id="afxMore" style="display:none"><button type="button" class="afx-btn" id="afxMoreBtn">Show More</button></div>
@@ -444,6 +445,8 @@
         return all.filter(function (it) {
             if (types.indexOf(it.type) < 0) return false;
             if (q && (it.name || '').toLowerCase().indexOf(q) < 0) return false;
+            if (problem === 'all') return true;
+            if (problem === 'nologo') return !it.hasLogo;
             if (!it.problems.length) return false;
             if (problem !== 'any' && it.problems.indexOf(problem) < 0) return false;
             return true;
@@ -468,7 +471,9 @@
             '<div class="afx-thumb"' + thumb + '></div>' +
             '<div class="afx-main"><div class="afx-name">' + esc(it.name) + (it.year ? '<small>' + it.year + '</small>' : '') + '</div>' +
             '<div class="afx-tags">' + tags + '</div></div>' +
-            '<div class="afx-actions"><button type="button" class="afx-btn afx-primary" data-act="fix">Fix Artwork…</button></div></div>';
+            '<div class="afx-actions">' +
+            (it.hasPrimary ? '<button type="button" class="afx-btn" data-act="logo" title="Cut the title logo out of this poster">Extract Logo</button>' : '') +
+            '<button type="button" class="afx-btn afx-primary" data-act="fix">Fix Artwork…</button></div></div>';
     }
 
     function render(reset) {
@@ -483,8 +488,10 @@
         $('afxMore').style.display = shown < list.length ? 'block' : 'none';
         if (!scanning) {
             setStatus(all.length
-                ? list.length + ' title' + (list.length === 1 ? '' : 's') + ' need attention (of ' + all.length + ' scanned).'
-                : 'Press “Scan Library” to begin.');
+                ? ($('afxProblem').value === 'all'
+                    ? 'Showing all ' + list.length + ' title' + (list.length === 1 ? '' : 's') + '. Press Extract Logo on any title to cut its logo out of the poster.'
+                    : list.length + ' title' + (list.length === 1 ? '' : 's') + ' need attention (of ' + all.length + ' scanned). Set Problem to All Titles to reach any title.')
+                : 'Press “Scan Library” to begin. To extract a logo for any title, scan, then set Problem to All Titles and press Extract Logo.');
         }
     }
 
@@ -495,9 +502,9 @@
     var dlg = { item: null, type: 'Primary', busy: false };
     var TABS = [['Primary', 'Poster'], ['Backdrop', 'Backdrop'], ['Logo', 'Logo']];
 
-    function openDialog(it) {
+    function openDialog(it, startType) {
         dlg.item = it;
-        dlg.type = (it.problems.indexOf('nobd') >= 0 || it.problems.indexOf('lowbd') >= 0) && it.problems.indexOf('nopri') < 0 && it.problems.indexOf('lowpri') < 0 ? 'Backdrop' : 'Primary';
+        dlg.type = startType || (it.problems.indexOf('nobd') >= 0 || it.problems.indexOf('lowbd') >= 0) && it.problems.indexOf('nopri') < 0 && it.problems.indexOf('lowpri') < 0 ? 'Backdrop' : 'Primary';
         $('afxDlgTitle').textContent = it.name + (it.year ? ' (' + it.year + ')' : '');
         $('afxDlgSub').textContent = it.problems.map(function (p) { return TAGS[p][0]; }).join(' · ');
         $('afxOpenItem').href = '#/details?id=' + it.id;
@@ -607,7 +614,7 @@
                 evaluate(it);
                 var row = $('afxList').querySelector('[data-id="' + it.id + '"]');
                 if (row) {
-                    if (it.problems.length) row.outerHTML = rowHtml(it); else row.remove();
+                    if (filtered().indexOf(it) >= 0) row.outerHTML = rowHtml(it); else row.remove();
                 }
                 $('afxDlgSub').textContent = it.problems.length ? it.problems.map(function (p) { return TAGS[p][0]; }).join(' · ') : 'No problems left.';
             });
@@ -1289,10 +1296,17 @@ function extract(it){
         $('afxSearch').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { render(true); }, 200); });
         $('afxMoreBtn').addEventListener('click', function () { render(false); });
         $('afxList').addEventListener('click', function (e) {
-            var btn = e.target.closest('[data-act="fix"]');
+            var btn = e.target.closest('[data-act]');
             if (!btn) return;
             var it = itemById(btn.closest('.afx-row').getAttribute('data-id'));
-            if (it) openDialog(it);
+            if (!it) return;
+            if (btn.getAttribute('data-act') === 'logo') {
+                openDialog(it, 'Logo');
+                fetchImage(it.id, 'Primary').then(function (blob) { if (dlg.item === it && dlg.type === 'Logo') lxOpen(blob); })
+                    .catch(function (err) { note('Could not load the poster: ' + (err && err.message ? err.message : err), 'is-err'); });
+            } else {
+                openDialog(it);
+            }
         });
         $('afxClose').addEventListener('click', closeDialog);
         $('afxModal').addEventListener('click', function (e) { if (e.target === $('afxModal')) closeDialog(); });
