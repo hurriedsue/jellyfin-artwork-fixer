@@ -71,6 +71,39 @@
 .afx-note { font-size: 0.88em; padding: 0.6em 0.8em; border-radius: 4px; margin: 0.6em 0; background: rgba(255,255,255,.07); }
 .afx-note.is-ok { background: rgba(60, 180, 90, .25); }
 .afx-note.is-err { background: rgba(229, 9, 20, .3); }
+.afx .afx-h3 { margin: 1.4em 0 0.4em; font-size: 1.05em; }
+.afx .afx-upstatus { font-size: 0.9em; margin: 0.3em 0 0.6em; padding: 0.5em 0.7em; border-radius: 4px; background: rgba(255,255,255,.06); }
+.afx .afx-upstatus.is-ok { background: rgba(60, 180, 90, .2); }
+.afx .afx-upstatus.is-err { background: rgba(229, 9, 20, .25); }
+.afx .afx-dim, .afx-dialog .afx-dim { opacity: 0.7; font-size: 0.88em; }
+.afx-tool { margin: 0 0 1em; padding: 0.8em; border-radius: 6px; background: rgba(255,255,255,.05); }
+.afx-toolhead { margin-bottom: 0.6em; font-size: 0.92em; }
+.afx-toolrow { display: flex; flex-wrap: wrap; gap: 0.6em 0.9em; align-items: center; margin: 0.5em 0; font-size: 0.92em; }
+.afx-tool .afx-btn { cursor: pointer; padding: 0.5em 1em; border-radius: 4px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: inherit; font: inherit; }
+.afx-tool .afx-btn.afx-primary { background: #00a4dc; border-color: #00a4dc; color: #fff; font-weight: 600; }
+.afx-tool .afx-btn.is-on { background: #fff; color: #000; border-color: #fff; font-weight: 600; }
+.afx-tool .afx-btn[disabled] { opacity: 0.45; cursor: default; }
+.afx-cmp { --cut: 50%; position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: #000; }
+.afx-cmp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: transform .2s; }
+.afx-cmp .afx-cmp-b { clip-path: inset(0 0 0 var(--cut)); }
+.afx-cmp::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--cut); width: 2px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.6); }
+.afx-cmp.is-zoom img { transform: scale(3); }
+.afx-cmp-l, .afx-cmp-r { position: absolute; top: 0.5em; padding: 0.15em 0.55em; border-radius: 4px; background: rgba(0,0,0,.65); font-size: 0.8em; z-index: 1; }
+.afx-cmp-l { left: 0.5em; } .afx-cmp-r { right: 0.5em; }
+.afx-lx { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1em; }
+@media (max-width: 800px) { .afx-lx { grid-template-columns: minmax(0, 1fr); } }
+.afx-lx-stage { background: #0b0b0b; border-radius: 6px; display: grid; place-items: center; min-height: 320px; overflow: hidden; }
+.afx-lx-stage canvas { display: block; touch-action: none; cursor: crosshair; }
+.afx-lx-prev { min-height: 180px; border-radius: 6px; display: grid; place-items: center; padding: 14px; background: repeating-conic-gradient(#2a2a2a 0 25%, #1a1a1a 0 50%) 0 0 / 20px 20px; text-align: center; font-size: 0.9em; opacity: 0.95; }
+.afx-lx-prev img { max-width: 100%; max-height: 220px; }
+.afx-lx-chips { display: flex; flex-wrap: wrap; gap: 0.4em; align-items: center; margin: 0.7em 0; }
+.afx-chip { display: inline-flex; align-items: center; gap: 0.4em; padding: 0.2em 0.3em 0.2em 0.2em; border-radius: 4px; background: rgba(255,255,255,.08); font-size: 0.85em; }
+.afx-chip i { width: 22px; height: 22px; border-radius: 3px; border: 1px solid rgba(255,255,255,.3); }
+.afx-chip button { cursor: pointer; border: 0; background: transparent; color: inherit; font-size: 1.1em; }
+.afx-lx-ctl { display: flex; align-items: center; gap: 0.6em; margin: 0.35em 0; font-size: 0.9em; }
+.afx-lx-ctl span { flex: 0 0 8.5em; }
+.afx-lx-ctl input { flex: 1 1 auto; min-width: 0; }
+.afx-lx-ctl output { flex: 0 0 2.5em; text-align: right; opacity: 0.7; }
 </style>
 
 <h1>Artwork Fixer</h1>
@@ -99,6 +132,8 @@
     </label>
     <button type="button" class="afx-btn afx-primary" id="afxScan">Scan Library</button>
     <button type="button" class="afx-btn" id="afxRescan" title="Forget saved image sizes and check them again">Recheck Sizes</button>
+    <button type="button" class="afx-btn" id="afxUpAll" disabled title="AI-upscale every low-resolution backdrop in the list below. Set up the upscaler in Settings first.">Upscale All Low-Res Backdrops</button>
+    <button type="button" class="afx-btn" id="afxUpStop" style="display:none">Stop</button>
 </div>
 <div class="afx-progress" id="afxProgress"><i></i></div>
 <div class="afx-status" id="afxStatus">Press “Scan Library” to begin.</div>
@@ -120,7 +155,31 @@
         </label>
         <label class="afx-check"><input type="checkbox" id="afxCheckRes" /> Check image sizes (one request per title, then saved)</label>
         <label class="afx-check"><input type="checkbox" id="afxFlagLogo" /> List titles with no logo</label>
-        <button type="button" class="afx-btn" id="afxSave">Save Settings</button>
+    </div>
+    <h3 class="afx-h3">Backdrop Upscaling</h3>
+    <p class="afx-upstatus" id="afxUpStatus">Checking…</p>
+    <div class="afx-bar">
+        <button type="button" class="afx-btn" id="afxUpInstall">Download Upscaler</button>
+        <button type="button" class="afx-btn" id="afxUpTest" style="display:none">Test Upscaler</button>
+    </div>
+    <div class="afx-bar">
+        <label class="afx-field">Upscale To
+            <select id="afxUpWidth">
+                <option value="1920">1920 Wide (Full HD)</option>
+                <option value="2560">2560 Wide (QHD)</option>
+                <option value="3840">3840 Wide (4K)</option>
+            </select>
+        </label>
+        <label class="afx-field">Upscale Model
+            <select id="afxUpModel">
+                <option value="realesrgan-x4plus">Photos and Live Action</option>
+                <option value="realesrgan-x4plus-anime">Animation</option>
+            </select>
+        </label>
+        <label class="afx-check"><input type="checkbox" id="afxKeepOrig" /> Keep Originals (so replaced images can be restored)</label>
+    </div>
+    <div class="afx-bar">
+        <button type="button" class="afx-btn afx-primary" id="afxSave">Save Settings</button>
     </div>
 </details>
 
@@ -148,6 +207,7 @@
             <button type="button" class="afx-btn" id="afxRefreshMeta" title="Ask Jellyfin to re-fetch this title's metadata and images">Refresh Metadata</button>
             <a class="afx-btn" id="afxOpenItem" href="#" style="text-decoration:none">Open Title Page</a>
         </div>
+        <div id="afxTool" class="afx-tool" style="display:none"></div>
         <div id="afxNote"></div>
         <div class="afx-grid" id="afxGrid"></div>
     </div>
@@ -163,7 +223,8 @@
     var page = document.getElementById('artworkFixerPage');
     var $ = function (id) { return document.getElementById(id); };
 
-    var cfg = { MinPosterWidth: 600, MinBackdropWidth: 1280, CheckResolution: true, FlagMissingLogo: false, PreferredLanguage: 'en' };
+    var cfg = { MinPosterWidth: 600, MinBackdropWidth: 1280, CheckResolution: true, FlagMissingLogo: false, PreferredLanguage: 'en',
+        UpscaleTargetWidth: 3840, UpscaleModel: 'realesrgan-x4plus', KeepOriginals: true };
     var all = [];        // every scanned title
     var shown = 0;       // how many of the filtered list are on screen
     var scanning = false;
@@ -209,12 +270,20 @@
                 if (typeof c.CheckResolution === 'boolean') cfg.CheckResolution = c.CheckResolution;
                 if (typeof c.FlagMissingLogo === 'boolean') cfg.FlagMissingLogo = c.FlagMissingLogo;
                 if (c.PreferredLanguage) cfg.PreferredLanguage = c.PreferredLanguage;
+                if (c.UpscaleTargetWidth) cfg.UpscaleTargetWidth = c.UpscaleTargetWidth;
+                if (c.UpscaleModel) cfg.UpscaleModel = c.UpscaleModel;
+                if (typeof c.KeepOriginals === 'boolean') cfg.KeepOriginals = c.KeepOriginals;
             }
             $('afxMinPoster').value = cfg.MinPosterWidth;
             $('afxMinBackdrop').value = cfg.MinBackdropWidth;
             $('afxCheckRes').checked = cfg.CheckResolution;
             $('afxFlagLogo').checked = cfg.FlagMissingLogo;
             $('afxPrefLang').value = cfg.PreferredLanguage;
+            $('afxUpWidth').value = String(cfg.UpscaleTargetWidth);
+            if (!$('afxUpWidth').value) $('afxUpWidth').value = '3840';
+            $('afxUpModel').value = cfg.UpscaleModel;
+            if (!$('afxUpModel').value) $('afxUpModel').value = 'realesrgan-x4plus';
+            $('afxKeepOrig').checked = cfg.KeepOriginals;
         }).catch(function () { /* defaults apply */ });
     }
 
@@ -224,6 +293,9 @@
         cfg.CheckResolution = $('afxCheckRes').checked;
         cfg.FlagMissingLogo = $('afxFlagLogo').checked;
         cfg.PreferredLanguage = ($('afxPrefLang').value || 'en').trim().toLowerCase();
+        cfg.UpscaleTargetWidth = parseInt($('afxUpWidth').value, 10) || 3840;
+        cfg.UpscaleModel = $('afxUpModel').value || 'realesrgan-x4plus';
+        cfg.KeepOriginals = $('afxKeepOrig').checked;
         Dashboard.showLoadingMsg();
         ApiClient.getPluginConfiguration(PLUGIN_ID).then(function (c) {
             c = c || {};
@@ -232,6 +304,9 @@
             c.CheckResolution = cfg.CheckResolution;
             c.FlagMissingLogo = cfg.FlagMissingLogo;
             c.PreferredLanguage = cfg.PreferredLanguage;
+            c.UpscaleTargetWidth = cfg.UpscaleTargetWidth;
+            c.UpscaleModel = cfg.UpscaleModel;
+            c.KeepOriginals = cfg.KeepOriginals;
             return ApiClient.updatePluginConfiguration(PLUGIN_ID, c);
         }).then(function (r) {
             Dashboard.processPluginConfigurationUpdateResult(r);
@@ -357,6 +432,7 @@
         scanning = false;
         $('afxScan').disabled = false;
         $('afxRescan').disabled = false;
+        renderUpStatus();
     }
 
     /* ---------- list ---------- */
@@ -426,11 +502,13 @@
         $('afxDlgSub').textContent = it.problems.map(function (p) { return TAGS[p][0]; }).join(' · ');
         $('afxOpenItem').href = '#/details?id=' + it.id;
         $('afxModal').classList.add('is-open');
+        resetTool();
         buildTabs();
         loadCandidates();
+        loadOriginals(it);
     }
 
-    function closeDialog() { $('afxModal').classList.remove('is-open'); dlg.item = null; }
+    function closeDialog() { $('afxModal').classList.remove('is-open'); dlg.item = null; resetTool(); $('afxTool').innerHTML = ''; }
 
     function buildTabs() {
         $('afxTabs').innerHTML = TABS.map(function (t) {
@@ -449,6 +527,7 @@
         var grid = $('afxGrid');
         grid.className = 'afx-grid' + (type === 'Backdrop' ? ' is-wide' : type === 'Logo' ? ' is-logo' : '');
         grid.innerHTML = '';
+        renderTool();
         note('Looking for alternatives…');
         var url = ApiClient.getUrl('Items/' + it.id + '/RemoteImages', {
             type: type, limit: 200, includeAllLanguages: $('afxAllLang').checked
@@ -600,6 +679,605 @@
         }).catch(function () { note('Could not start a refresh.', 'is-err'); });
     }
 
+    /* ---------- server helpers (upscaler, kept originals) ---------- */
+
+    function pick(o, key) {
+        if (!o) return undefined;
+        return o[key] !== undefined ? o[key] : o[key.charAt(0).toLowerCase() + key.slice(1)];
+    }
+
+    async function afxFetch(path, opts, query) {
+        opts = opts || {};
+        var headers = { 'Authorization': 'MediaBrowser Token="' + ApiClient.accessToken() + '"' };
+        Object.keys(opts.headers || {}).forEach(function (k) { headers[k] = opts.headers[k]; });
+        opts.headers = headers;
+        var r = await fetch(ApiClient.getUrl(path, query), opts);
+        if (!r.ok) {
+            var msg = 'server said ' + r.status;
+            try {
+                var t = await r.text();
+                try { var j = JSON.parse(t); msg = pick(j, 'Detail') || pick(j, 'Title') || t || msg; } catch (e) { if (t) msg = t; }
+            } catch (e) { /* keep status */ }
+            throw new Error(msg);
+        }
+        return r;
+    }
+
+    function imagePath(id, type) { return 'Items/' + id + '/Images/' + type + (type === 'Backdrop' ? '/0' : ''); }
+
+    async function fetchImage(id, type) {
+        var r = await afxFetch(imagePath(id, type), { cache: 'no-store' });
+        return r.blob();
+    }
+
+    async function postImage(it, type, blob) {
+        var data = await readBase64(blob);
+        await ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Items/' + it.id + '/Images/' + type), data: data, contentType: blob.type || 'image/jpeg' });
+    }
+
+    async function backdropCount(id) {
+        var x = await ApiClient.getJSON(ApiClient.getUrl('Items/' + id, { userId: ApiClient.getCurrentUserId() }));
+        return ((x && x.BackdropImageTags) || []).length;
+    }
+
+    async function keepOriginal(it, type, blob) {
+        if (!cfg.KeepOriginals) return;
+        if (!blob) {
+            var has = type === 'Backdrop' ? it.hasBackdrop : type === 'Logo' ? it.hasLogo : it.hasPrimary;
+            if (!has) return;
+            blob = await fetchImage(it.id, type);
+        }
+        await afxFetch('ArtworkFixer/Originals/' + it.id, { method: 'POST', body: blob, headers: { 'Content-Type': 'application/octet-stream' } }, { type: type });
+    }
+
+    /* Replaces the title's image of this type. For backdrops the new image takes the place of the first backdrop,
+       whether Jellyfin replaces it or adds the upload as an extra backdrop. */
+    async function replaceImage(it, type, blob, original, skipKeep) {
+        if (!skipKeep) await keepOriginal(it, type, original);
+        if (type !== 'Backdrop') { await postImage(it, type, blob); return; }
+        var before = await backdropCount(it.id);
+        await postImage(it, 'Backdrop', blob);
+        var after = await backdropCount(it.id);
+        if (before > 0 && after > before) {
+            await ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Items/' + it.id + '/Images/Backdrop/' + (after - 1) + '/Index', { newIndex: 0 }) });
+            await ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('Items/' + it.id + '/Images/Backdrop/1') });
+        }
+    }
+
+    /* ---------- upscaler ---------- */
+
+    var up = { status: null, busy: false, stop: false };
+
+    function upReady() { return !!(up.status && pick(up.status, 'Verified')); }
+
+    async function loadUpStatus() {
+        try { up.status = await (await afxFetch('ArtworkFixer/Upscaler')).json(); }
+        catch (e) { up.status = { Error: e.message }; }
+        renderUpStatus();
+    }
+
+    function renderUpStatus() {
+        var s = up.status, el = $('afxUpStatus'), inst = $('afxUpInstall'), test = $('afxUpTest');
+        if (!el) return;
+        inst.disabled = test.disabled = up.busy;
+        if (!s) { el.textContent = 'Checking…'; return; }
+        if (s.Error) { el.textContent = 'Could not reach the plugin: ' + s.Error + '. Restart Jellyfin after installing this version.'; inst.style.display = 'none'; test.style.display = 'none'; return; }
+        var installed = pick(s, 'Installed'), verified = pick(s, 'Verified'), err = pick(s, 'LastError');
+        if (!pick(s, 'Supported') && !installed) {
+            el.textContent = 'Real-ESRGAN has no ready-made build for this server’s system, so upscaling isn’t available.';
+            inst.style.display = 'none'; test.style.display = 'none'; return;
+        }
+        inst.style.display = ''; inst.textContent = installed ? 'Reinstall Upscaler' : 'Download Upscaler';
+        test.style.display = installed ? '' : 'none';
+        if (!installed) el.textContent = 'Not installed. Download Upscaler fetches Real-ESRGAN from its official GitHub release into this plugin’s data folder. It uses your graphics card.';
+        else if (verified) el.textContent = 'Ready. Test passed ' + String(pick(s, 'VerifiedAt') || '').replace('Z', ' UTC') + '. Location: ' + (pick(s, 'Location') || '');
+        else el.textContent = 'Installed, but the test failed' + (err ? ': ' + err : '.');
+        el.className = 'afx-upstatus ' + (verified ? 'is-ok' : installed || err ? 'is-err' : '');
+        $('afxUpAll').disabled = !verified || up.busy || scanning;
+    }
+
+    async function upAction(path, label) {
+        if (up.busy) return;
+        up.busy = true;
+        $('afxUpStatus').textContent = label;
+        renderUpStatusButtonsOnly();
+        try { up.status = await (await afxFetch(path, { method: 'POST' })).json(); }
+        catch (e) { up.status = up.status || {}; up.status.LastError = e.message; }
+        up.busy = false;
+        renderUpStatus();
+    }
+
+    function renderUpStatusButtonsOnly() { $('afxUpInstall').disabled = $('afxUpTest').disabled = up.busy; }
+
+    async function upscaleBlob(blob) {
+        var r = await afxFetch('ArtworkFixer/Upscale', { method: 'POST', body: blob, headers: { 'Content-Type': 'application/octet-stream' } }, { model: cfg.UpscaleModel });
+        return r.blob();
+    }
+
+    async function toJpegAtWidth(blob, width) {
+        var bmp = await createImageBitmap(blob);
+        var w = Math.min(width, bmp.width), h = Math.round(bmp.height * w / bmp.width);
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var x = c.getContext('2d');
+        x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+        x.drawImage(bmp, 0, 0, w, h);
+        if (bmp.close) bmp.close();
+        var out = await new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.92); });
+        return { blob: out, w: w, h: h };
+    }
+
+    async function upscaleBackdrop(it) {
+        var orig = await fetchImage(it.id, 'Backdrop');
+        var ob = await createImageBitmap(orig), ow = ob.width, oh = ob.height;
+        if (ob.close) ob.close();
+        var big = await upscaleBlob(orig);
+        var out = await toJpegAtWidth(big, cfg.UpscaleTargetWidth);
+        return { orig: orig, ow: ow, oh: oh, blob: out.blob, w: out.w, h: out.h };
+    }
+
+    async function upscaleAll() {
+        if (up.busy || scanning) return;
+        var list = filtered().filter(function (it) { return it.problems.indexOf('lowbd') >= 0; });
+        if (!list.length) { setStatus('No low-resolution backdrops in the current list. Scan first, or change the filters.'); return; }
+        if (!confirm('Upscale ' + list.length + ' low-resolution backdrop' + (list.length === 1 ? '' : 's') + ' to ' + cfg.UpscaleTargetWidth + ' pixels wide?\n\n' +
+            (cfg.KeepOriginals ? 'A copy of each original is kept, so you can restore it from the title’s Fix Artwork window.' : 'Keep Originals is off, so the current backdrops will not be kept.'))) return;
+        up.busy = true; up.stop = false;
+        $('afxUpAll').style.display = 'none'; $('afxUpStop').style.display = '';
+        $('afxScan').disabled = $('afxRescan').disabled = true;
+        var ok = 0, failed = [];
+        for (var i = 0; i < list.length && !up.stop; i++) {
+            var it = list[i];
+            setProgress(i / list.length);
+            setStatus('Upscaling ' + (i + 1) + ' of ' + list.length + ': ' + it.name + '…');
+            try {
+                var r = await upscaleBackdrop(it);
+                await replaceImage(it, 'Backdrop', r.blob, r.orig);
+                await applied(it, 'Backdrop');
+                ok++;
+            } catch (e) {
+                failed.push(it.name + ' (' + (e && e.message ? e.message : e) + ')');
+            }
+        }
+        setProgress(null);
+        up.busy = false;
+        $('afxUpAll').style.display = ''; $('afxUpStop').style.display = 'none'; $('afxUpStop').textContent = 'Stop';
+        $('afxScan').disabled = $('afxRescan').disabled = false;
+        renderUpStatus();
+        setStatus((up.stop ? 'Stopped. ' : '') + 'Upscaled ' + ok + ' backdrop' + (ok === 1 ? '' : 's') + '.' + (failed.length ? ' Failed: ' + failed.join('; ') : ''));
+    }
+
+    /* ---------- tool panel in the Fix Artwork window ---------- */
+
+    var tool = { result: null, originals: [], lx: null, url: null };
+
+    function resetTool() {
+        if (tool.result && tool.result.url) { URL.revokeObjectURL(tool.result.url); URL.revokeObjectURL(tool.result.ourl); }
+        if (tool.url) URL.revokeObjectURL(tool.url);
+        tool = { result: null, originals: [], lx: null, url: null };
+    }
+
+    async function loadOriginals(it) {
+        try { tool.originals = await (await afxFetch('ArtworkFixer/Originals/' + it.id)).json() || []; }
+        catch (e) { tool.originals = []; }
+        if (dlg.item === it) renderTool();
+    }
+
+    function renderTool() {
+        var box = $('afxTool'), it = dlg.item;
+        if (!box || !it) return;
+        if (tool.lx) return;
+        var type = dlg.type, html = '';
+        var mine = (tool.originals || []).filter(function (o) { return String(pick(o, 'Name')).indexOf(type.toLowerCase() + '-') === 0; });
+        if (type === 'Backdrop' && it.hasBackdrop) {
+            if (tool.result) {
+                var r = tool.result;
+                html += '<div class="afx-toolhead"><b>Upscaled preview</b> · ' + r.ow + '×' + r.oh + ' → ' + r.w + '×' + r.h + '. Drag the slider to compare.</div>' +
+                    '<div class="afx-cmp" id="afxCmp"><img alt="Original backdrop" src="' + r.ourl + '"><img alt="Upscaled backdrop" class="afx-cmp-b" src="' + r.url + '">' +
+                    '<span class="afx-cmp-l">Original</span><span class="afx-cmp-r">Upscaled</span></div>' +
+                    '<div class="afx-toolrow"><input type="range" id="afxCmpRange" min="0" max="100" value="50" aria-label="Compare" style="flex:1 1 200px">' +
+                    '<label class="afx-check"><input type="checkbox" id="afxCmpZoom"> Zoom In</label>' +
+                    '<button type="button" class="afx-btn afx-primary" data-tool="useup">Use Upscaled Backdrop</button>' +
+                    '<button type="button" class="afx-btn" data-tool="discard">Discard</button></div>';
+            } else {
+                var size = it.bdW ? it.bdW + '×' + it.bdH : 'unknown size';
+                html += '<div class="afx-toolrow"><span>Current backdrop: ' + size + '.</span>' +
+                    '<button type="button" class="afx-btn afx-primary" data-tool="upscale"' + (upReady() ? '' : ' disabled') + '>Upscale This Backdrop</button>' +
+                    (upReady() ? '<span class="afx-dim">AI upscaling to ' + cfg.UpscaleTargetWidth + ' pixels wide. You’ll see a preview first.</span>'
+                        : '<span class="afx-dim">Set up the upscaler under Settings on the main page first.</span>') + '</div>';
+            }
+        }
+        if (type === 'Logo') {
+            html += '<div class="afx-toolrow"><button type="button" class="afx-btn afx-primary" data-tool="lxposter"' + (it.hasPrimary ? '' : ' disabled') + '>Extract From Poster</button>' +
+                '<label class="afx-field" style="flex-direction:row;align-items:center;gap:.5em">Or From An Image File <input type="file" id="afxLxFile" accept="image/*"></label>' +
+                '<span class="afx-dim">Cuts the title out of a poster and saves it as a transparent logo.</span></div>';
+        }
+        if (mine.length) {
+            html += '<div class="afx-toolrow"><button type="button" class="afx-btn" data-tool="restore" data-name="' + esc(pick(mine[0], 'Name')) + '">Restore Original</button>' +
+                '<span class="afx-dim">Puts back the ' + (type === 'Primary' ? 'poster' : type.toLowerCase()) + ' saved ' + esc(String(pick(mine[0], 'Saved') || '').replace('Z', ' UTC')) + '.' +
+                (mine.length > 1 ? ' ' + mine.length + ' copies kept; the newest is used.' : '') + '</span></div>';
+        }
+        box.innerHTML = html;
+        box.style.display = html ? '' : 'none';
+    }
+
+    async function toolClick(e) {
+        var b = e.target.closest('button[data-tool]');
+        if (!b || dlg.busy) return;
+        var it = dlg.item, act = b.getAttribute('data-tool');
+        if (!it) return;
+        if (act === 'upscale') {
+            dlg.busy = true; b.disabled = true; b.textContent = 'Upscaling…';
+            note('Upscaling on the server’s graphics card. This usually takes a few seconds.');
+            try {
+                var r = await upscaleBackdrop(it);
+                r.url = URL.createObjectURL(r.blob); r.ourl = URL.createObjectURL(r.orig);
+                if (dlg.item === it) { tool.result = r; note(''); renderTool(); }
+            } catch (err) {
+                note('Upscaling failed: ' + (err && err.message ? err.message : err), 'is-err');
+                b.disabled = false; b.textContent = 'Upscale This Backdrop';
+            }
+            dlg.busy = false;
+        } else if (act === 'discard') {
+            URL.revokeObjectURL(tool.result.url); URL.revokeObjectURL(tool.result.ourl); tool.result = null; renderTool();
+        } else if (act === 'useup') {
+            dlg.busy = true; b.disabled = true; b.textContent = 'Applying…';
+            try {
+                await replaceImage(it, 'Backdrop', tool.result.blob, tool.result.orig);
+                note('Upscaled backdrop applied' + (cfg.KeepOriginals ? '. The original was kept and can be restored here.' : '.'), 'is-ok');
+                URL.revokeObjectURL(tool.result.url); URL.revokeObjectURL(tool.result.ourl); tool.result = null;
+                await applied(it, 'Backdrop');
+                await loadOriginals(it);
+            } catch (err) {
+                note('Could not apply the upscaled backdrop: ' + (err && err.message ? err.message : err), 'is-err');
+                b.disabled = false; b.textContent = 'Use Upscaled Backdrop';
+            }
+            dlg.busy = false;
+        } else if (act === 'restore') {
+            dlg.busy = true; b.disabled = true;
+            try {
+                var blob = await (await afxFetch('ArtworkFixer/Originals/' + it.id + '/' + b.getAttribute('data-name'))).blob();
+                await replaceImage(it, dlg.type, blob, null, true);
+                note('Original restored.', 'is-ok');
+                await applied(it, dlg.type);
+                loadCandidates();
+            } catch (err) {
+                note('Could not restore: ' + (err && err.message ? err.message : err), 'is-err');
+                b.disabled = false;
+            }
+            dlg.busy = false;
+        } else if (act === 'lxposter') {
+            try { lxOpen(await fetchImage(it.id, 'Primary')); }
+            catch (err) { note('Could not load the poster: ' + (err && err.message ? err.message : err), 'is-err'); }
+        }
+    }
+
+    function toolInput(e) {
+        if (e.target.id === 'afxCmpRange' && e.type === 'input') $('afxCmp').style.setProperty('--cut', e.target.value + '%');
+        if (e.target.id === 'afxCmpZoom' && e.type === 'change') $('afxCmp').classList.toggle('is-zoom', e.target.checked);
+        if (e.target.id === 'afxLxFile' && e.type === 'change' && e.target.files && e.target.files[0]) lxOpen(e.target.files[0]);
+    }
+
+    /* ---------- logo extractor ---------- */
+
+    var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+/* ---------- image maths ---------- */
+function dilate(m,w,h,r){const t=new Uint8Array(w*h),o=new Uint8Array(w*h);
+ for(let y=0;y<h;y++){const row=y*w;let last=-1e9;for(let x=0;x<w;x++){if(m[row+x])last=x;if(x-last<=r)t[row+x]=1}
+  last=1e9;for(let x=w-1;x>=0;x--){if(m[row+x])last=x;if(last-x<=r)t[row+x]=1}}
+ for(let x=0;x<w;x++){let last=-1e9;for(let y=0;y<h;y++){if(t[y*w+x])last=y;if(y-last<=r)o[y*w+x]=1}
+  last=1e9;for(let y=h-1;y>=0;y--){if(t[y*w+x])last=y;if(last-y<=r)o[y*w+x]=1}}
+ return o}
+function despeck(m,w,h,minA){const lab=new Uint8Array(w*h),st=new Int32Array(w*h),list=new Int32Array(w*h);
+ for(let s=0;s<w*h;s++){if(!m[s]||lab[s])continue;let top=0,cnt=0;st[top++]=s;lab[s]=1;
+  while(top){const p=st[--top];list[cnt++]=p;const x=p%w;
+   if(x>0&&m[p-1]&&!lab[p-1]){lab[p-1]=1;st[top++]=p-1}if(x<w-1&&m[p+1]&&!lab[p+1]){lab[p+1]=1;st[top++]=p+1}
+   if(p>=w&&m[p-w]&&!lab[p-w]){lab[p-w]=1;st[top++]=p-w}if(p+w<w*h&&m[p+w]&&!lab[p+w]){lab[p+w]=1;st[top++]=p+w}}
+  if(cnt<minA)for(let i=0;i<cnt;i++)m[list[i]]=0}}
+function outside(m,w,h){const o=new Uint8Array(w*h),st=new Int32Array(w*h);let top=0;
+ const push=p=>{if(!m[p]&&!o[p]){o[p]=1;st[top++]=p}};
+ for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}
+ while(top){const p=st[--top],x=p%w;if(x>0)push(p-1);if(x<w-1)push(p+1);if(p>=w)push(p-w);if(p+w<w*h)push(p+w)}
+ return o}
+/* fill unknown background pixels from their surroundings (push-pull) */
+function pushPull(R,G,B,K,w,h){const L=[];let r=new Float32Array(w*h),g=new Float32Array(w*h),b=new Float32Array(w*h),k=new Float32Array(w*h);
+ for(let i=0;i<w*h;i++){k[i]=K[i];r[i]=R[i]*K[i];g[i]=G[i]*K[i];b[i]=B[i]*K[i]}
+ L.push({w,h,r,g,b,k});let cw=w,ch=h;
+ while(cw>1||ch>1){const nw=Math.ceil(cw/2),nh=Math.ceil(ch/2),P=L[L.length-1],n=nw*nh;
+  const nr=new Float32Array(n),ng=new Float32Array(n),nb=new Float32Array(n),nk=new Float32Array(n);
+  for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=y*cw+x,j=(y>>1)*nw+(x>>1);nr[j]+=P.r[i];ng[j]+=P.g[i];nb[j]+=P.b[i];nk[j]+=P.k[i]}
+  L.push({w:nw,h:nh,r:nr,g:ng,b:nb,k:nk});cw=nw;ch=nh}
+ const T=L[L.length-1];let F=[new Float32Array([T.k[0]?T.r[0]/T.k[0]:128]),new Float32Array([T.k[0]?T.g[0]/T.k[0]:128]),new Float32Array([T.k[0]?T.b[0]/T.k[0]:128])];
+ for(let l=L.length-2;l>=0;l--){const P=L[l],U=L[l+1],n=P.w*P.h,N=[new Float32Array(n),new Float32Array(n),new Float32Array(n)],src=[P.r,P.g,P.b];
+  for(let y=0;y<P.h;y++){const py=clamp((y+.5)/2-.5,0,U.h-1),y0=py|0,y1=Math.min(y0+1,U.h-1),fy=py-y0;
+   for(let x=0;x<P.w;x++){const px=clamp((x+.5)/2-.5,0,U.w-1),x0=px|0,x1=Math.min(x0+1,U.w-1),fx=px-x0,i=y*P.w+x,k=P.k[i],wv=Math.min(k,1);
+    const a=y0*U.w+x0,bq=y0*U.w+x1,c=y1*U.w+x0,d=y1*U.w+x1;
+    for(let ch=0;ch<3;ch++){const f=F[ch],up=(f[a]*(1-fx)+f[bq]*fx)*(1-fy)+(f[c]*(1-fx)+f[d]*fx)*fy;
+     N[ch][i]=k>0?wv*src[ch][i]/k+(1-wv)*up:up}}}
+  F=N}
+ return F}
+function kmeans(P,k){const n=P.length/3;if(!n)return[];k=Math.min(k,n);
+ const idx=[...Array(n).keys()].sort((a,b)=>(P[a*3]+P[a*3+1]+P[a*3+2])-(P[b*3]+P[b*3+1]+P[b*3+2]));
+ let C=[...Array(k)].map((_,j)=>{const i=idx[Math.floor((j+.5)/k*n)];return[P[i*3],P[i*3+1],P[i*3+2]]});
+ const as=new Int32Array(n);let cnt=[];
+ for(let it=0;it<12;it++){const s=C.map(()=>[0,0,0]);cnt=C.map(()=>0);
+  for(let i=0;i<n;i++){let bd=1e12,bj=0;for(let j=0;j<k;j++){const d=(P[i*3]-C[j][0])**2+(P[i*3+1]-C[j][1])**2+(P[i*3+2]-C[j][2])**2;if(d<bd){bd=d;bj=j}}
+   as[i]=bj;cnt[bj]++;s[bj][0]+=P[i*3];s[bj][1]+=P[i*3+1];s[bj][2]+=P[i*3+2]}
+  C=C.map((c,j)=>cnt[j]?s[j].map(v=>v/cnt[j]):c)}
+ return C.map((c,j)=>({c,share:cnt[j]/n}))}
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+
+/* ---------- logo colour guess ---------- */
+function autoCols(it){const {x:sx,y:sy,w,h}=it.sel,d=it.x.getImageData(sx,sy,w,h).data;
+ const s=Math.max(1,Math.floor(Math.sqrt(w*h/7000))),e=Math.max(s,Math.round(Math.min(w,h)*.03)),bd=[],inn=[];
+ for(let y=0;y<h;y+=s)for(let x=0;x<w;x+=s){const i=(y*w+x)*4,arr=(x<e||y<e||x>=w-e||y>=h-e)?bd:inn;arr.push(d[i],d[i+1],d[i+2])}
+ for(let x=0;x<w;x+=s){for(const y of[0,h-1]){const i=(y*w+x)*4;bd.push(d[i],d[i+1],d[i+2])}}
+ const bgC=kmeans(bd,3).filter(c=>c.share>.08),fgC=kmeans(inn.length?inn:bd,4);
+ const cand=fgC.filter(c=>c.share>.03).map(c=>({...c,score:Math.min(...bgC.map(b=>dist(b.c,c.c)))})).sort((a,b)=>b.score-a.score);
+ if(!cand.length){it.cols=[[255,255,255]];return}
+ const cols=[cand[0].c];
+ if(cand[1]&&cand[1].score>90&&cand[1].share>.04&&dist(cand[1].c,cand[0].c)>80)cols.push(cand[1].c);
+ it.cols=cols.map(c=>c.map(Math.round));it.auto=true}
+
+/* ---------- extraction ---------- */
+function extract(it){
+ if(!it.sel){it.out=null;return}
+ const {x:sx,y:sy,w,h}=it.sel,st=it.set,n=w*h,id=it.x.getImageData(sx,sy,w,h).data;
+ const cols=it.cols.length?it.cols:[[255,255,255]],near=new Uint8Array(n),rough=new Uint8Array(n),tol2=st.tol*st.tol;
+ const R=new Float32Array(n),G=new Float32Array(n),B=new Float32Array(n);
+ for(let i=0;i<n;i++){const r=id[i*4],g=id[i*4+1],b=id[i*4+2];R[i]=r;G[i]=g;B[i]=b;let bd=1e9,bj=0;
+  for(let j=0;j<cols.length;j++){const c=cols[j],d=(r-c[0])**2+(g-c[1])**2+(b-c[2])**2;if(d<bd){bd=d;bj=j}}near[i]=bj;if(bd<tol2)rough[i]=1}
+ const minA=Math.round((st.specks/100)**2*.004*n);if(minA>1)despeck(rough,w,h,minA);
+ const region=dilate(rough,w,h,Math.max(2,Math.round(Math.min(w,h)/150))),known=dilate(region,w,h,2);
+ for(let i=0;i<n;i++)known[i]=known[i]?0:1;
+ const bg=pushPull(R,G,B,known,w,h),lo=.35*(1-st.soft/100),hi=1-.3*(1-st.soft/100);
+ const A=new Float32Array(n),orig=new Uint8Array(n);
+ for(let i=0;i<n;i++){if(!region[i])continue;const c=cols[near[i]],dr=c[0]-bg[0][i],dg=c[1]-bg[1][i],db=c[2]-bg[2][i],dd=dr*dr+dg*dg+db*db;
+  let a=dd<400?rough[i]:((R[i]-bg[0][i])*dr+(G[i]-bg[1][i])*dg+(B[i]-bg[2][i])*db)/dd;A[i]=clamp((a-lo)/(hi-lo),0,1)}
+ if(st.holes){const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=A[i]>.5?1:0;const o=outside(m,w,h);for(let i=0;i<n;i++)if(!m[i]&&!o[i]){A[i]=1;orig[i]=1}}
+ if(it.bc){const bd=it.bc.getContext('2d').getImageData(0,0,w,h).data;
+  for(let i=0;i<n;i++){if(bd[i*4+3]<128)continue;if(bd[i*4]>bd[i*4+1])A[i]=0;else{A[i]=1;orig[i]=1}}}
+ let x0=w,y0=h,x1=-1,y1=-1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(A[y*w+x]>.02){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x1<0){it.out=null;return}
+ const pad=8,ow=x1-x0+1+pad*2,oh=y1-y0+1+pad*2,oc=document.createElement('canvas');oc.width=ow;oc.height=oh;
+ const octx=oc.getContext('2d'),od=octx.createImageData(ow,oh),o=od.data;
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*w+x,a=A[i];if(a<=0)continue;const q=((y-y0+pad)*ow+(x-x0+pad))*4;let r,g,b;
+  if(st.white){r=g=b=255}
+  else if(orig[i]){r=R[i];g=G[i];b=B[i]}
+  else if(st.flat){const c=cols[near[i]];r=c[0];g=c[1];b=c[2]}
+  else if(a>.6){r=R[i];g=G[i];b=B[i]}
+  else{const k=Math.max(a,.05);r=(R[i]-(1-a)*bg[0][i])/k;g=(G[i]-(1-a)*bg[1][i])/k;b=(B[i]-(1-a)*bg[2][i])/k}
+  o[q]=r;o[q+1]=g;o[q+2]=b;o[q+3]=a*255}
+ octx.putImageData(od,0,0);it.out=oc}
+
+    var LXDEF = { tol: 70, soft: 60, specks: 30, flat: true, holes: false, white: false };
+    var lxSettings = Object.assign({}, LXDEF);
+    var LXHINT = {
+        select: 'Drag a box around the title. Keep it tight, but include all of the lettering.',
+        pick: 'Click on the lettering to set the logo colour.',
+        add: 'Click on a second colour in the logo, like white lettering next to red.',
+        erase: 'Paint over leftover background inside the box to remove it.',
+        restore: 'Paint over any part of the logo that went missing to bring it back.'
+    };
+
+    async function lxOpen(blob) {
+        var bmp;
+        try { bmp = await createImageBitmap(blob); } catch (e) { note('That file could not be read as an image.', 'is-err'); return; }
+        var sc = Math.min(1, 4000 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(bmp.width * sc)); c.height = Math.max(1, Math.round(bmp.height * sc));
+        var x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(bmp, 0, 0, c.width, c.height);
+        if (bmp.close) bmp.close();
+        tool.lx = { c: c, x: x, sel: null, cols: [], auto: true, set: Object.assign({}, lxSettings, { white: false }), bc: null, out: null, tool: 'select', brush: 22, view: null, drag: null };
+        lxBuild();
+    }
+
+    function lxClose() {
+        tool.lx = null;
+        if (tool.url) { URL.revokeObjectURL(tool.url); tool.url = null; }
+        renderTool();
+    }
+
+    function lxBuild() {
+        var box = $('afxTool'), L = tool.lx;
+        box.style.display = '';
+        var btn = function (t, label) { return '<button type="button" class="afx-btn' + (L.tool === t ? ' is-on' : '') + '" data-lxt="' + t + '">' + label + '</button>'; };
+        var rng = function (id, label, min, max) {
+            return '<label class="afx-lx-ctl"><span>' + label + '</span><input type="range" data-lxs="' + id + '" min="' + min + '" max="' + max + '" value="' + L.set[id] + '"><output>' + L.set[id] + '</output></label>';
+        };
+        var tog = function (id, label) { return '<label class="afx-check"><input type="checkbox" data-lxs="' + id + '"' + (L.set[id] ? ' checked' : '') + '> ' + label + '</label>'; };
+        box.innerHTML =
+            '<div class="afx-toolhead"><b>Extract Logo</b> · <span id="afxLxHint">' + LXHINT[L.tool] + '</span></div>' +
+            '<div class="afx-toolrow">' + btn('select', 'Select Logo') + btn('pick', 'Pick Colour') + btn('add', 'Add Colour') + btn('erase', 'Erase') + btn('restore', 'Restore') +
+            '<label class="afx-lx-ctl" id="afxLxBrush" style="display:' + (L.tool === 'erase' || L.tool === 'restore' ? 'flex' : 'none') + '"><span>Brush Size</span><input type="range" data-lxb min="4" max="80" value="' + L.brush + '"></label></div>' +
+            '<div class="afx-lx">' +
+            '<div class="afx-lx-stage" id="afxLxWrap"><canvas id="afxLxStage"></canvas></div>' +
+            '<div class="afx-lx-side">' +
+            '<div class="afx-lx-prev" id="afxLxPrev"><span id="afxLxEmpty">Drag a box around the title on the poster.</span><img id="afxLxOut" alt="Extracted logo" style="display:none"></div>' +
+            '<div class="afx-dim" id="afxLxMeta"></div>' +
+            '<div class="afx-lx-chips" id="afxLxChips"></div>' +
+            rng('tol', 'Tolerance', 10, 200) + rng('soft', 'Edge Softness', 0, 100) + rng('specks', 'Remove Specks', 0, 100) +
+            tog('flat', 'Clean Flat Colour') + tog('holes', 'Fill Enclosed Details') + tog('white', 'Make White') +
+            '<div class="afx-toolrow"><button type="button" class="afx-btn afx-primary" id="afxLxUse" disabled>Use As Logo</button><button type="button" class="afx-btn" id="afxLxReset">Reset Edits</button><button type="button" class="afx-btn" id="afxLxCancel">Cancel</button></div>' +
+            '</div></div>';
+        var st = $('afxLxStage');
+        st.addEventListener('pointerdown', lxDown);
+        st.addEventListener('pointermove', lxMove);
+        st.addEventListener('pointerup', lxUp);
+        st.addEventListener('pointercancel', lxUp);
+        st.addEventListener('pointerleave', function () { if (!L.drag) lxDraw(); });
+        box.querySelectorAll('[data-lxt]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                L.tool = b.getAttribute('data-lxt');
+                box.querySelectorAll('[data-lxt]').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+                $('afxLxHint').textContent = LXHINT[L.tool];
+                $('afxLxBrush').style.display = L.tool === 'erase' || L.tool === 'restore' ? 'flex' : 'none';
+                st.style.cursor = L.tool === 'erase' || L.tool === 'restore' ? 'none' : 'crosshair';
+            });
+        });
+        box.querySelector('[data-lxb]').addEventListener('input', function (e) { L.brush = +e.target.value; });
+        box.querySelectorAll('[data-lxs]').forEach(function (inp) {
+            inp.addEventListener(inp.type === 'checkbox' ? 'change' : 'input', function () {
+                var k = inp.getAttribute('data-lxs');
+                L.set[k] = inp.type === 'checkbox' ? inp.checked : +inp.value;
+                if (inp.type !== 'checkbox') inp.nextElementSibling.textContent = inp.value;
+                if (k !== 'white') lxSettings[k] = L.set[k];
+                lxSchedule();
+            });
+        });
+        $('afxLxUse').addEventListener('click', lxUse);
+        $('afxLxReset').addEventListener('click', function () { L.bc = null; lxDraw(); lxSchedule(); });
+        $('afxLxCancel').addEventListener('click', lxClose);
+        lxChips();
+        lxFit();
+        lxDraw();
+    }
+
+    function lxFit() {
+        var L = tool.lx, wrap = $('afxLxWrap'), st = $('afxLxStage');
+        if (!L || !wrap) return;
+        var W = wrap.clientWidth || 500, maxH = Math.max(320, Math.min(window.innerHeight * 0.6, 760));
+        var sc = Math.min(W / L.c.width, maxH / L.c.height), dpr = window.devicePixelRatio || 1;
+        var dw = Math.round(L.c.width * sc), dh = Math.round(L.c.height * sc);
+        st.style.width = dw + 'px'; st.style.height = dh + 'px';
+        st.width = Math.round(dw * dpr); st.height = Math.round(dh * dpr);
+        L.view = { sc: sc, dpr: dpr, dw: dw, dh: dh };
+    }
+
+    function lxDraw(p) {
+        var L = tool.lx, st = $('afxLxStage');
+        if (!L || !st || !L.view) return;
+        var v = L.view, g = st.getContext('2d');
+        g.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+        g.clearRect(0, 0, v.dw, v.dh);
+        g.drawImage(L.c, 0, 0, v.dw, v.dh);
+        if (L.sel) {
+            var k = v.sc, s = L.sel;
+            g.fillStyle = 'rgba(0,0,0,.6)';
+            g.beginPath(); g.rect(0, 0, v.dw, v.dh); g.rect(s.x * k, s.y * k, s.w * k, s.h * k); g.fill('evenodd');
+            if (L.bc) { g.globalAlpha = 0.45; g.drawImage(L.bc, s.x * k, s.y * k, s.w * k, s.h * k); g.globalAlpha = 1; }
+            g.setLineDash([6, 4]); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.strokeRect(s.x * k, s.y * k, s.w * k, s.h * k); g.setLineDash([]);
+        }
+        if (p && (L.tool === 'erase' || L.tool === 'restore')) {
+            g.beginPath(); g.arc(p.x * v.sc, p.y * v.sc, L.brush / 2, 0, 7); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
+        }
+    }
+
+    function lxPt(e) {
+        var L = tool.lx, r = $('afxLxStage').getBoundingClientRect();
+        return { x: clamp((e.clientX - r.left) / L.view.sc, 0, L.c.width), y: clamp((e.clientY - r.top) / L.view.sc, 0, L.c.height) };
+    }
+
+    function lxPaint(L, a, b) {
+        var s = L.sel;
+        if (!L.bc || L.bc.width !== s.w || L.bc.height !== s.h) { L.bc = document.createElement('canvas'); L.bc.width = s.w; L.bc.height = s.h; }
+        var g = L.bc.getContext('2d');
+        g.strokeStyle = L.tool === 'erase' ? '#ff3c3c' : '#2fd27a';
+        g.lineCap = 'round'; g.lineWidth = L.brush / L.view.sc;
+        g.beginPath(); g.moveTo(a.x - s.x, a.y - s.y); g.lineTo(b.x - s.x, b.y - s.y); g.stroke();
+    }
+
+    function lxDown(e) {
+        var L = tool.lx;
+        if (!L || !L.view) return;
+        e.target.setPointerCapture(e.pointerId);
+        var p = lxPt(e);
+        if (L.tool === 'select') L.drag = { mode: 'sel', a: p, old: L.sel };
+        else if (L.tool === 'pick' || L.tool === 'add') lxPick(p, L.tool === 'add' || e.shiftKey);
+        else if (L.sel) { L.drag = { mode: 'paint', last: p }; lxPaint(L, p, p); lxDraw(p); }
+    }
+
+    function lxMove(e) {
+        var L = tool.lx;
+        if (!L || !L.view) return;
+        var p = lxPt(e), d = L.drag;
+        if (d && d.mode === 'sel') {
+            var x = Math.round(Math.min(d.a.x, p.x)), y = Math.round(Math.min(d.a.y, p.y));
+            L.sel = { x: x, y: y, w: Math.round(Math.max(d.a.x, p.x)) - x, h: Math.round(Math.max(d.a.y, p.y)) - y };
+            lxDraw();
+        } else if (d && d.mode === 'paint') { lxPaint(L, d.last, p); d.last = p; lxDraw(p); }
+        else lxDraw(p);
+    }
+
+    function lxUp() {
+        var L = tool.lx;
+        if (!L || !L.drag) return;
+        if (L.drag.mode === 'sel') {
+            if (!L.sel || L.sel.w < 6 || L.sel.h < 6) L.sel = L.drag.old;
+            else { L.bc = null; autoCols(L); lxChips(); lxSchedule(); }
+            lxDraw();
+        } else lxSchedule();
+        L.drag = null;
+    }
+
+    function lxPick(p, add) {
+        var L = tool.lx;
+        var x = clamp(Math.round(p.x) - 1, 0, L.c.width - 3), y = clamp(Math.round(p.y) - 1, 0, L.c.height - 3);
+        var d = L.x.getImageData(x, y, 3, 3).data, c = [0, 0, 0];
+        for (var i = 0; i < 9; i++) for (var j = 0; j < 3; j++) c[j] += d[i * 4 + j] / 9;
+        c = c.map(Math.round);
+        if (add && L.cols.length < 4) L.cols.push(c); else L.cols = [c];
+        L.auto = false;
+        lxChips();
+        lxSchedule();
+    }
+
+    function lxChips() {
+        var L = tool.lx, box = $('afxLxChips');
+        if (!L || !box) return;
+        var hex = function (c) { return '#' + c.map(function (v) { return Math.round(v).toString(16).padStart(2, '0'); }).join(''); };
+        box.innerHTML = L.cols.map(function (c, i) {
+            return '<span class="afx-chip"><i style="background:' + hex(c) + '"></i>' + hex(c).toUpperCase() +
+                (L.cols.length > 1 ? '<button type="button" data-rm="' + i + '" aria-label="Remove Colour">×</button>' : '') + '</span>';
+        }).join('') + '<span class="afx-dim">' + (L.cols.length ? (L.auto ? 'Picked automatically' : 'Picked by you') : 'Logo colours appear here') + '</span>';
+        box.querySelectorAll('[data-rm]').forEach(function (b) {
+            b.addEventListener('click', function () { L.cols.splice(+b.getAttribute('data-rm'), 1); L.auto = false; lxChips(); lxSchedule(); });
+        });
+    }
+
+    var lxRaf = 0;
+    function lxSchedule() { cancelAnimationFrame(lxRaf); lxRaf = requestAnimationFrame(lxRun); }
+
+    async function lxRun() {
+        var L = tool.lx;
+        if (!L) return;
+        extract(L);
+        var img = $('afxLxOut'), empty = $('afxLxEmpty');
+        $('afxLxUse').disabled = !L.out;
+        if (!L.out) {
+            img.style.display = 'none'; empty.style.display = '';
+            empty.textContent = L.sel ? 'Nothing matched. Try Pick Colour, or raise Tolerance.' : 'Drag a box around the title on the poster.';
+            $('afxLxMeta').textContent = '';
+            return;
+        }
+        var blob = await new Promise(function (res) { L.out.toBlob(res, 'image/png'); });
+        if (tool.lx !== L) return;
+        if (tool.url) URL.revokeObjectURL(tool.url);
+        tool.url = URL.createObjectURL(blob);
+        L.blob = blob;
+        img.src = tool.url; img.style.display = ''; empty.style.display = 'none';
+        $('afxLxMeta').textContent = L.out.width + ' × ' + L.out.height + ' px';
+    }
+
+    async function lxUse() {
+        var L = tool.lx, it = dlg.item;
+        if (!L || !L.blob || !it || dlg.busy) return;
+        dlg.busy = true;
+        $('afxLxUse').disabled = true; $('afxLxUse').textContent = 'Applying…';
+        try {
+            await replaceImage(it, 'Logo', L.blob);
+            note('Logo applied' + (it.hasLogo && cfg.KeepOriginals ? '. The previous logo was kept and can be restored here.' : '.'), 'is-ok');
+            lxClose();
+            await applied(it, 'Logo');
+            await loadOriginals(it);
+        } catch (err) {
+            note('Could not apply the logo: ' + (err && err.message ? err.message : err), 'is-err');
+            $('afxLxUse').disabled = false; $('afxLxUse').textContent = 'Use As Logo';
+        }
+        dlg.busy = false;
+    }
+
     /* ---------- wiring ---------- */
 
     function wire() {
@@ -622,7 +1300,10 @@
         $('afxTabs').addEventListener('click', function (e) {
             var b = e.target.closest('button[data-type]');
             if (!b) return;
+            if (dlg.busy) return;
             dlg.type = b.getAttribute('data-type');
+            if (tool.lx) { tool.lx = null; if (tool.url) { URL.revokeObjectURL(tool.url); tool.url = null; } }
+            if (tool.result) { URL.revokeObjectURL(tool.result.url); URL.revokeObjectURL(tool.result.ourl); tool.result = null; }
             buildTabs();
             loadCandidates();
         });
@@ -636,6 +1317,14 @@
         $('afxFile').addEventListener('change', function () { if (this.files && this.files[0]) uploadFile(this.files[0]); });
         $('afxRefreshMeta').addEventListener('click', refreshMeta);
         $('afxOpenItem').addEventListener('click', closeDialog);
+        $('afxUpAll').addEventListener('click', upscaleAll);
+        $('afxUpStop').addEventListener('click', function () { up.stop = true; this.textContent = 'Stopping…'; });
+        $('afxUpInstall').addEventListener('click', function () { upAction('ArtworkFixer/Upscaler/Install', 'Downloading and testing the upscaler. This can take a minute…'); });
+        $('afxUpTest').addEventListener('click', function () { upAction('ArtworkFixer/Upscaler/Test', 'Testing the upscaler…'); });
+        $('afxTool').addEventListener('click', toolClick);
+        $('afxTool').addEventListener('input', toolInput);
+        $('afxTool').addEventListener('change', toolInput);
+        window.addEventListener('resize', function () { if (tool.lx) { lxFit(); lxDraw(); } });
     }
 
     var wired = false;
@@ -643,9 +1332,10 @@
         if (!e.target || e.target.id !== 'artworkFixerPage') return;
         if (!wired) { wired = true; wire(); }
         loadSettings();
+        loadUpStatus();
     });
     // some Jellyfin versions do not fire pageshow for plugin pages: wire up once the page is in the document
-    setTimeout(function () { if (!wired && document.getElementById('afxScan')) { wired = true; wire(); loadSettings(); } }, 600);
+    setTimeout(function () { if (!wired && document.getElementById('afxScan')) { wired = true; wire(); loadSettings(); loadUpStatus(); } }, 600);
 })();
 </script>
 
