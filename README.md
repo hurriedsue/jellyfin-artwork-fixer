@@ -30,7 +30,7 @@ Only administrators. The page lives in the dashboard, and every action it takes 
 
 1. In Jellyfin go to **Dashboard → Plugins → Repositories → +** and add:
    - Name: `Artwork Fixer`
-   - URL: `https://raw.githubusercontent.com/hurriedsue/jellyfin-plugin-artwork-fixer/main/manifest.json`
+   - URL: `https://raw.githubusercontent.com/hurriedsue/jellyfin-artwork-fixer/main/manifest.json`
 2. Open the **Catalog**, find **Artwork Fixer** under General, and install it.
 3. Restart Jellyfin. **Artwork Fixer** then appears in the dashboard's left-hand menu.
 
