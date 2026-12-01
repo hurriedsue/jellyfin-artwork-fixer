@@ -44,7 +44,7 @@ Built for **Jellyfin 12.x** (`targetAbi 12.0.0.0`, .NET 10).
 
 ## Settings
 
-Under **Settings** on the page: the poster and backdrop widths below which an image counts as low-resolution (defaults 600 and 1280 pixels), whether to check sizes at all, and whether to list titles with no logo. Under **AI Upscaling**: the upscaler download and test, the poster and backdrop upscale widths (defaults 2000 and 3840), the model (Photos and Live Action, or Animation), and **Keep Originals**.
+Under **Settings** on the page: the poster, backdrop and logo widths below which an image counts as low-resolution (defaults 600, 1280 and 500 pixels), whether to check sizes at all, and whether to list titles with no logo. Under **AI Upscaling**: the upscaler download and test, the poster and backdrop upscale widths (defaults 2000 and 3840), the model (Photos and Live Action, or Animation), and **Keep Originals**.
 
 ## AI upscaling
 

@@ -126,6 +126,7 @@
             <option value="nologo">No Logo</option>
             <option value="lowpri">Low-Resolution Poster</option>
             <option value="lowbd">Low-Resolution Backdrop</option>
+            <option value="lowlogo">Low-Resolution Logo</option>
             <option value="all">All Titles</option>
         </select>
     </label>
@@ -151,6 +152,9 @@
         </label>
         <label class="afx-field">Backdrop is low-resolution below (px wide)
             <input type="number" id="afxMinBackdrop" min="300" max="4000" step="50" />
+        </label>
+        <label class="afx-field">Logo Is Low-Resolution Below (Pixels Wide)
+            <input type="number" id="afxMinLogo" min="100" max="4000" step="50" />
         </label>
         <label class="afx-field">Preferred artwork language (2-letter code, e.g. en)
             <input type="text" id="afxPrefLang" maxlength="5" style="width:6em" />
@@ -226,14 +230,14 @@
 <script type="text/javascript">
 (function () {
     var PLUGIN_ID = '8738f582-1c94-405b-9bf5-14b5739f0a00';
-    var CACHE_KEY = 'artworkfixer.dims.v1';
+    var CACHE_KEY = 'artworkfixer.dims.v2';
     var PAGE_SIZE = 50;
     var CONCURRENCY = 6;
 
     var page = document.getElementById('artworkFixerPage');
     var $ = function (id) { return document.getElementById(id); };
 
-    var cfg = { MinPosterWidth: 600, MinBackdropWidth: 1280, CheckResolution: true, FlagMissingLogo: false, PreferredLanguage: 'en',
+    var cfg = { MinPosterWidth: 600, MinBackdropWidth: 1280, MinLogoWidth: 500, CheckResolution: true, FlagMissingLogo: false, PreferredLanguage: 'en',
         UpscaleTargetWidth: 3840, PosterTargetWidth: 2000, UpscaleModel: 'realesrgan-x4plus', KeepOriginals: true };
     var all = [];        // every scanned title
     var shown = 0;       // how many of the filtered list are on screen
@@ -277,6 +281,7 @@
             if (c) {
                 if (c.MinPosterWidth) cfg.MinPosterWidth = c.MinPosterWidth;
                 if (c.MinBackdropWidth) cfg.MinBackdropWidth = c.MinBackdropWidth;
+                if (c.MinLogoWidth) cfg.MinLogoWidth = c.MinLogoWidth;
                 if (typeof c.CheckResolution === 'boolean') cfg.CheckResolution = c.CheckResolution;
                 if (typeof c.FlagMissingLogo === 'boolean') cfg.FlagMissingLogo = c.FlagMissingLogo;
                 if (c.PreferredLanguage) cfg.PreferredLanguage = c.PreferredLanguage;
@@ -287,6 +292,7 @@
             }
             $('afxMinPoster').value = cfg.MinPosterWidth;
             $('afxMinBackdrop').value = cfg.MinBackdropWidth;
+            $('afxMinLogo').value = cfg.MinLogoWidth;
             $('afxCheckRes').checked = cfg.CheckResolution;
             $('afxFlagLogo').checked = cfg.FlagMissingLogo;
             $('afxPrefLang').value = cfg.PreferredLanguage;
@@ -303,6 +309,7 @@
     function saveSettings() {
         cfg.MinPosterWidth = parseInt($('afxMinPoster').value, 10) || 600;
         cfg.MinBackdropWidth = parseInt($('afxMinBackdrop').value, 10) || 1280;
+        cfg.MinLogoWidth = parseInt($('afxMinLogo').value, 10) || 500;
         cfg.CheckResolution = $('afxCheckRes').checked;
         cfg.FlagMissingLogo = $('afxFlagLogo').checked;
         cfg.PreferredLanguage = ($('afxPrefLang').value || 'en').trim().toLowerCase();
@@ -315,6 +322,7 @@
             c = c || {};
             c.MinPosterWidth = cfg.MinPosterWidth;
             c.MinBackdropWidth = cfg.MinBackdropWidth;
+            c.MinLogoWidth = cfg.MinLogoWidth;
             c.CheckResolution = cfg.CheckResolution;
             c.FlagMissingLogo = cfg.FlagMissingLogo;
             c.PreferredLanguage = cfg.PreferredLanguage;
@@ -340,26 +348,29 @@
         if (cfg.CheckResolution) {
             if (it.hasPrimary && it.priW && it.priW < cfg.MinPosterWidth) p.push('lowpri');
             if (it.hasBackdrop && it.bdW && it.bdW < cfg.MinBackdropWidth) p.push('lowbd');
+            if (it.hasLogo && it.logoW && it.logoW < cfg.MinLogoWidth) p.push('lowlogo');
         }
         it.problems = p;
     }
 
-    function dimKey(it) { return it.id + ':' + (it.priTag || '') + '|' + (it.bdTag || ''); }
+    function dimKey(it) { return it.id + ':' + (it.priTag || '') + '|' + (it.bdTag || '') + '|' + (it.logoTag || ''); }
 
     function applyDims(it, d) {
         it.priW = d.pw || 0; it.priH = d.ph || 0;
         it.bdW = d.bw || 0; it.bdH = d.bh || 0;
+        it.logoW = d.lw || 0; it.logoH = d.lh || 0;
     }
 
     function fetchDims(it) {
-        if (!it.hasPrimary && !it.hasBackdrop) return Promise.resolve();
+        if (!it.hasPrimary && !it.hasBackdrop && !it.hasLogo) return Promise.resolve();
         var key = dimKey(it);
         if (dims[key]) { applyDims(it, dims[key]); return Promise.resolve(); }
         return ApiClient.getJSON(ApiClient.getUrl('Items/' + it.id + '/Images')).then(function (list) {
-            var d = { pw: 0, ph: 0, bw: 0, bh: 0 };
+            var d = { pw: 0, ph: 0, bw: 0, bh: 0, lw: 0, lh: 0 };
             (list || []).forEach(function (info) {
                 if (info.ImageType === 'Primary' && !d.pw) { d.pw = info.Width || 0; d.ph = info.Height || 0; }
                 if (info.ImageType === 'Backdrop' && !d.bw) { d.bw = info.Width || 0; d.bh = info.Height || 0; }
+                if (info.ImageType === 'Logo' && !d.lw) { d.lw = info.Width || 0; d.lh = info.Height || 0; }
             });
             dims[key] = d;
             applyDims(it, d);
@@ -417,8 +428,8 @@
                     all.push({
                         id: x.Id, name: x.Name, year: x.ProductionYear, type: x.Type,
                         hasPrimary: !!tags.Primary, hasBackdrop: bd.length > 0, hasLogo: !!tags.Logo,
-                        priTag: tags.Primary || '', bdTag: bd[0] || '',
-                        priW: 0, priH: 0, bdW: 0, bdH: 0, problems: []
+                        priTag: tags.Primary || '', bdTag: bd[0] || '', logoTag: tags.Logo || '',
+                        priW: 0, priH: 0, bdW: 0, bdH: 0, logoW: 0, logoH: 0, problems: []
                     });
                 });
                 start += chunk;
@@ -469,7 +480,7 @@
 
     var TAGS = {
         nopri: ['No Poster', 'bad'], nobd: ['No Backdrop', 'bad'], nologo: ['No Logo', 'warn'],
-        lowpri: ['Low-Res Poster', 'warn'], lowbd: ['Low-Res Backdrop', 'warn']
+        lowpri: ['Low-Res Poster', 'warn'], lowbd: ['Low-Res Backdrop', 'warn'], lowlogo: ['Low-Res Logo', 'warn']
     };
 
     function rowHtml(it) {
@@ -479,6 +490,7 @@
             var extra = '';
             if (p === 'lowpri' && it.priW) extra = ' (' + it.priW + '×' + it.priH + ')';
             if (p === 'lowbd' && it.bdW) extra = ' (' + it.bdW + '×' + it.bdH + ')';
+            if (p === 'lowlogo' && it.logoW) extra = ' (' + it.logoW + '×' + it.logoH + ')';
             return '<span class="afx-tag ' + t[1] + '">' + t[0] + extra + '</span>';
         }).join('');
         return '<div class="afx-row" data-id="' + esc(it.id) + '">' +
@@ -518,7 +530,10 @@
 
     function openDialog(it, startType) {
         dlg.item = it;
-        dlg.type = startType || (it.problems.indexOf('nobd') >= 0 || it.problems.indexOf('lowbd') >= 0) && it.problems.indexOf('nopri') < 0 && it.problems.indexOf('lowpri') < 0 ? 'Backdrop' : 'Primary';
+        var hasP = function (k) { return it.problems.indexOf(k) >= 0; };
+        var onlyLogo = it.problems.length > 0 && it.problems.every(function (k) { return k === 'nologo' || k === 'lowlogo'; });
+        dlg.type = startType || (onlyLogo ? 'Logo'
+            : (hasP('nobd') || hasP('lowbd')) && !hasP('nopri') && !hasP('lowpri') ? 'Backdrop' : 'Primary');
         $('afxDlgTitle').textContent = it.name + (it.year ? ' (' + it.year + ')' : '');
         $('afxDlgSub').textContent = it.problems.map(function (p) { return TAGS[p][0]; }).join(' · ');
         $('afxOpenItem').href = '#/details?id=' + it.id;
@@ -621,7 +636,7 @@
                     var tags = x.ImageTags || {}, bd = x.BackdropImageTags || [];
                     it.hasPrimary = !!tags.Primary; it.priTag = tags.Primary || '';
                     it.hasBackdrop = bd.length > 0; it.bdTag = bd[0] || '';
-                    it.hasLogo = !!tags.Logo;
+                    it.hasLogo = !!tags.Logo; it.logoTag = tags.Logo || '';
                 }
                 return cfg.CheckResolution ? fetchDims(it) : null;
             }).then(function () {
