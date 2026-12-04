@@ -89,6 +89,7 @@
 .afx-cmp::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--cut); width: 2px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.6); }
 .afx-cmp.is-zoom img { transform: scale(3); }
 .afx-cmp.is-poster { aspect-ratio: 2 / 3; max-width: 420px; margin: 0 auto; }
+.afx-cmp.is-logo { max-width: 640px; margin: 0 auto; background: repeating-conic-gradient(#2a2a2a 0 25%, #1a1a1a 0 50%) 0 0 / 20px 20px; }
 .afx-cmp-l, .afx-cmp-r { position: absolute; top: 0.5em; padding: 0.15em 0.55em; border-radius: 4px; background: rgba(0,0,0,.65); font-size: 0.8em; z-index: 1; }
 .afx-cmp-l { left: 0.5em; } .afx-cmp-r { right: 0.5em; }
 .afx-lx { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1em; }
@@ -135,7 +136,7 @@
     </label>
     <button type="button" class="afx-btn afx-primary" id="afxScan">Scan Library</button>
     <button type="button" class="afx-btn" id="afxRescan" title="Forget saved image sizes and check them again">Recheck Sizes</button>
-    <button type="button" class="afx-btn" id="afxUpAll" disabled title="AI-upscale every low-resolution poster and backdrop in the list below. Set up the upscaler in Settings first.">Upscale All Low-Res Artwork</button>
+    <button type="button" class="afx-btn" id="afxUpAll" disabled title="AI-upscale every low-resolution poster, backdrop and logo in the list below. Set up the upscaler in Settings first.">Upscale All Low-Res Artwork</button>
     <button type="button" class="afx-btn" id="afxUpStop" style="display:none">Stop</button>
 </div>
 <div class="afx-progress" id="afxProgress"><i></i></div>
@@ -175,6 +176,13 @@
                 <option value="1500">1500 Wide</option>
                 <option value="2000">2000 Wide</option>
                 <option value="3000">3000 Wide</option>
+            </select>
+        </label>
+        <label class="afx-field">Logo Upscale To
+            <select id="afxUpLogoWidth">
+                <option value="800">800 Wide (HD Logo Standard)</option>
+                <option value="1000">1000 Wide</option>
+                <option value="1200">1200 Wide</option>
             </select>
         </label>
         <label class="afx-field">Backdrop Upscale To
@@ -238,7 +246,7 @@
     var $ = function (id) { return document.getElementById(id); };
 
     var cfg = { MinPosterWidth: 600, MinBackdropWidth: 1280, MinLogoWidth: 500, CheckResolution: true, FlagMissingLogo: false, PreferredLanguage: 'en',
-        UpscaleTargetWidth: 3840, PosterTargetWidth: 2000, UpscaleModel: 'realesrgan-x4plus', KeepOriginals: true };
+        UpscaleTargetWidth: 3840, PosterTargetWidth: 2000, LogoTargetWidth: 800, UpscaleModel: 'realesrgan-x4plus', KeepOriginals: true };
     var all = [];        // every scanned title
     var shown = 0;       // how many of the filtered list are on screen
     var scanning = false;
@@ -287,6 +295,7 @@
                 if (c.PreferredLanguage) cfg.PreferredLanguage = c.PreferredLanguage;
                 if (c.UpscaleTargetWidth) cfg.UpscaleTargetWidth = c.UpscaleTargetWidth;
                 if (c.PosterTargetWidth) cfg.PosterTargetWidth = c.PosterTargetWidth;
+                if (c.LogoTargetWidth) cfg.LogoTargetWidth = c.LogoTargetWidth;
                 if (c.UpscaleModel) cfg.UpscaleModel = c.UpscaleModel;
                 if (typeof c.KeepOriginals === 'boolean') cfg.KeepOriginals = c.KeepOriginals;
             }
@@ -300,6 +309,8 @@
             if (!$('afxUpWidth').value) $('afxUpWidth').value = '3840';
             $('afxUpPosterWidth').value = String(cfg.PosterTargetWidth);
             if (!$('afxUpPosterWidth').value) $('afxUpPosterWidth').value = '2000';
+            $('afxUpLogoWidth').value = String(cfg.LogoTargetWidth);
+            if (!$('afxUpLogoWidth').value) $('afxUpLogoWidth').value = '800';
             $('afxUpModel').value = cfg.UpscaleModel;
             if (!$('afxUpModel').value) $('afxUpModel').value = 'realesrgan-x4plus';
             $('afxKeepOrig').checked = cfg.KeepOriginals;
@@ -315,6 +326,7 @@
         cfg.PreferredLanguage = ($('afxPrefLang').value || 'en').trim().toLowerCase();
         cfg.UpscaleTargetWidth = parseInt($('afxUpWidth').value, 10) || 3840;
         cfg.PosterTargetWidth = parseInt($('afxUpPosterWidth').value, 10) || 2000;
+        cfg.LogoTargetWidth = parseInt($('afxUpLogoWidth').value, 10) || 800;
         cfg.UpscaleModel = $('afxUpModel').value || 'realesrgan-x4plus';
         cfg.KeepOriginals = $('afxKeepOrig').checked;
         Dashboard.showLoadingMsg();
@@ -328,6 +340,7 @@
             c.PreferredLanguage = cfg.PreferredLanguage;
             c.UpscaleTargetWidth = cfg.UpscaleTargetWidth;
             c.PosterTargetWidth = cfg.PosterTargetWidth;
+            c.LogoTargetWidth = cfg.LogoTargetWidth;
             c.UpscaleModel = cfg.UpscaleModel;
             c.KeepOriginals = cfg.KeepOriginals;
             return ApiClient.updatePluginConfiguration(PLUGIN_ID, c);
@@ -825,8 +838,8 @@
 
     function renderUpStatusButtonsOnly() { $('afxUpInstall').disabled = $('afxUpTest').disabled = up.busy; }
 
-    async function upscaleBlob(blob) {
-        var r = await afxFetch('ArtworkFixer/Upscale', { method: 'POST', body: blob, headers: { 'Content-Type': 'application/octet-stream' } }, { model: cfg.UpscaleModel });
+    async function upscaleBlob(blob, model) {
+        var r = await afxFetch('ArtworkFixer/Upscale', { method: 'POST', body: blob, headers: { 'Content-Type': 'application/octet-stream' } }, { model: model || cfg.UpscaleModel });
         return r.blob();
     }
 
@@ -843,11 +856,64 @@
         return { blob: out, w: w, h: h };
     }
 
-    var KIND = { Backdrop: 'backdrop', Primary: 'poster' };
+    var KIND = { Backdrop: 'backdrop', Primary: 'poster', Logo: 'logo' };
 
-    function targetWidth(type) { return type === 'Primary' ? cfg.PosterTargetWidth : cfg.UpscaleTargetWidth; }
+    function targetWidth(type) { return type === 'Primary' ? cfg.PosterTargetWidth : type === 'Logo' ? cfg.LogoTargetWidth : cfg.UpscaleTargetWidth; }
+
+    function canvasPng(c) { return new Promise(function (res) { c.toBlob(res, 'image/png'); }); }
+
+    /* Logos keep their transparency: the colours and the transparency are upscaled separately and put back together.
+       Transparent areas are first filled with nearby colours so the edges don't pick up a dark fringe. */
+    async function upscaleLogo(it) {
+        var orig = await fetchImage(it.id, 'Logo');
+        var bmp = await createImageBitmap(orig), w = bmp.width, h = bmp.height;
+        var src = document.createElement('canvas');
+        src.width = w; src.height = h;
+        var sx = src.getContext('2d', { willReadFrequently: true });
+        sx.drawImage(bmp, 0, 0);
+        if (bmp.close) bmp.close();
+        var d = sx.getImageData(0, 0, w, h).data, n = w * h, hasAlpha = false;
+        var R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n), K = new Float32Array(n);
+        for (var i = 0; i < n; i++) {
+            R[i] = d[i * 4]; G[i] = d[i * 4 + 1]; B[i] = d[i * 4 + 2];
+            K[i] = d[i * 4 + 3] > 200 ? 1 : 0;
+            if (d[i * 4 + 3] < 255) hasAlpha = true;
+        }
+        var F = hasAlpha ? pushPull(R, G, B, K, w, h) : [R, G, B];
+        var colour = document.createElement('canvas'), alpha = document.createElement('canvas');
+        colour.width = alpha.width = w; colour.height = alpha.height = h;
+        var cd = colour.getContext('2d').createImageData(w, h), ad = alpha.getContext('2d').createImageData(w, h);
+        for (i = 0; i < n; i++) {
+            cd.data[i * 4] = F[0][i]; cd.data[i * 4 + 1] = F[1][i]; cd.data[i * 4 + 2] = F[2][i]; cd.data[i * 4 + 3] = 255;
+            ad.data[i * 4] = ad.data[i * 4 + 1] = ad.data[i * 4 + 2] = d[i * 4 + 3]; ad.data[i * 4 + 3] = 255;
+        }
+        colour.getContext('2d').putImageData(cd, 0, 0);
+        alpha.getContext('2d').putImageData(ad, 0, 0);
+        var bigColour = await upscaleBlob(await canvasPng(colour));
+        // the animation model keeps hard, clean edges on the transparency mask
+        var bigAlpha = hasAlpha ? await upscaleBlob(await canvasPng(alpha), 'realesrgan-x4plus-anime') : null;
+        var tw = Math.max(w, Math.min(cfg.LogoTargetWidth, w * 4)), th = Math.round(h * tw / w);
+        var draw = async function (blob) {
+            var b = await createImageBitmap(blob), c = document.createElement('canvas');
+            c.width = tw; c.height = th;
+            var x = c.getContext('2d', { willReadFrequently: true });
+            x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+            x.drawImage(b, 0, 0, tw, th);
+            if (b.close) b.close();
+            return { c: c, x: x };
+        };
+        var outC = await draw(bigColour);
+        var od = outC.x.getImageData(0, 0, tw, th);
+        if (bigAlpha) {
+            var am = (await draw(bigAlpha)).x.getImageData(0, 0, tw, th).data;
+            for (i = 0; i < tw * th; i++) od.data[i * 4 + 3] = am[i * 4];
+            outC.x.putImageData(od, 0, 0);
+        }
+        return { type: 'Logo', orig: orig, ow: w, oh: h, blob: await canvasPng(outC.c), w: tw, h: th };
+    }
 
     async function upscaleImage(it, type) {
+        if (type === 'Logo') return upscaleLogo(it);
         var orig = await fetchImage(it.id, type);
         var ob = await createImageBitmap(orig), ow = ob.width, oh = ob.height;
         if (ob.close) ob.close();
@@ -862,13 +928,16 @@
         filtered().forEach(function (it) {
             if (it.problems.indexOf('lowpri') >= 0) jobs.push({ it: it, type: 'Primary' });
             if (it.problems.indexOf('lowbd') >= 0) jobs.push({ it: it, type: 'Backdrop' });
+            if (it.problems.indexOf('lowlogo') >= 0) jobs.push({ it: it, type: 'Logo' });
         });
-        if (!jobs.length) { setStatus('No low-resolution posters or backdrops in the current list. Scan first, or change the filters.'); return; }
-        var np = jobs.filter(function (j) { return j.type === 'Primary'; }).length, nb = jobs.length - np;
+        if (!jobs.length) { setStatus('No low-resolution posters, backdrops or logos in the current list. Scan first, or change the filters.'); return; }
+        var count = function (t) { return jobs.filter(function (j) { return j.type === t; }).length; };
+        var np = count('Primary'), nb = count('Backdrop'), nl = count('Logo');
         var parts = [];
         if (np) parts.push(np + ' poster' + (np === 1 ? '' : 's') + ' (to ' + cfg.PosterTargetWidth + ' px wide)');
         if (nb) parts.push(nb + ' backdrop' + (nb === 1 ? '' : 's') + ' (to ' + cfg.UpscaleTargetWidth + ' px wide)');
-        if (!confirm('Upscale ' + parts.join(' and ') + '?\n\nTo do only posters or only backdrops, set the Problem filter first.\n\n' +
+        if (nl) parts.push(nl + ' logo' + (nl === 1 ? '' : 's') + ' (to ' + cfg.LogoTargetWidth + ' px wide)');
+        if (!confirm('Upscale ' + parts.join(', ') + '?\n\nTo do only one kind, set the Problem filter first.\n\n' +
             (cfg.KeepOriginals ? 'A copy of each original is kept, so you can restore it from the title’s Fix Artwork window.' : 'Keep Originals is off, so the current images will not be kept.'))) return;
         up.busy = true; up.stop = false;
         $('afxUpAll').style.display = 'none'; $('afxUpStop').style.display = '';
@@ -917,20 +986,21 @@
         if (tool.lx) return;
         var type = dlg.type, html = '';
         var mine = (tool.originals || []).filter(function (o) { return String(pick(o, 'Name')).indexOf(type.toLowerCase() + '-') === 0; });
-        var hasImg = type === 'Backdrop' ? it.hasBackdrop : type === 'Primary' ? it.hasPrimary : false;
+        var hasImg = type === 'Backdrop' ? it.hasBackdrop : type === 'Primary' ? it.hasPrimary : it.hasLogo;
         if (hasImg) {
             var kind = KIND[type], Kind = kind.charAt(0).toUpperCase() + kind.slice(1);
             if (tool.result && tool.result.type === type) {
                 var r = tool.result;
                 html += '<div class="afx-toolhead"><b>Upscaled Preview</b> · ' + r.ow + '×' + r.oh + ' → ' + r.w + '×' + r.h + '. Drag the slider to compare.</div>' +
-                    '<div class="afx-cmp' + (type === 'Primary' ? ' is-poster' : '') + '" id="afxCmp"><img alt="Original ' + kind + '" src="' + r.ourl + '"><img alt="Upscaled ' + kind + '" class="afx-cmp-b" src="' + r.url + '">' +
+                    '<div class="afx-cmp' + (type === 'Primary' ? ' is-poster' : type === 'Logo' ? ' is-logo' : '') + '" id="afxCmp"' +
+                    (type === 'Logo' ? ' style="aspect-ratio:' + r.ow + ' / ' + r.oh + '"' : '') + '><img alt="Original ' + kind + '" src="' + r.ourl + '"><img alt="Upscaled ' + kind + '" class="afx-cmp-b" src="' + r.url + '">' +
                     '<span class="afx-cmp-l">Original</span><span class="afx-cmp-r">Upscaled</span></div>' +
                     '<div class="afx-toolrow"><input type="range" id="afxCmpRange" min="0" max="100" value="50" aria-label="Compare" style="flex:1 1 200px">' +
                     '<label class="afx-check"><input type="checkbox" id="afxCmpZoom"> Zoom In</label>' +
                     '<button type="button" class="afx-btn afx-primary" data-tool="useup">Use Upscaled ' + Kind + '</button>' +
                     '<button type="button" class="afx-btn" data-tool="discard">Discard</button></div>';
             } else {
-                var w = type === 'Primary' ? it.priW : it.bdW, h = type === 'Primary' ? it.priH : it.bdH;
+                var w = type === 'Primary' ? it.priW : type === 'Logo' ? it.logoW : it.bdW, h = type === 'Primary' ? it.priH : type === 'Logo' ? it.logoH : it.bdH;
                 html += '<div class="afx-toolrow"><span>Current ' + kind + ': ' + (w ? w + '×' + h : 'unknown size') + '.</span>' +
                     '<button type="button" class="afx-btn afx-primary" data-tool="upscale"' + (upReady() ? '' : ' disabled') + '>Upscale This ' + Kind + '</button>' +
                     (upReady() ? '<span class="afx-dim">AI upscaling to ' + targetWidth(type) + ' pixels wide. You’ll see a preview first.</span>'

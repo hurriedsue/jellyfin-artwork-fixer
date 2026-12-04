@@ -31,6 +31,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the width, in pixels, that upscaled posters are saved at.</summary>
     public int PosterTargetWidth { get; set; } = 2000;
 
+    /// <summary>Gets or sets the width, in pixels, that upscaled logos are saved at.</summary>
+    public int LogoTargetWidth { get; set; } = 800;
+
     /// <summary>Gets or sets the Real-ESRGAN model used for upscaling.</summary>
     public string UpscaleModel { get; set; } = "realesrgan-x4plus";
 
