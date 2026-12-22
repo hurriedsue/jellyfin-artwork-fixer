@@ -662,27 +662,30 @@
             });
     }
 
-    function useCandidate(index, button) {
+    async function useCandidate(index, button) {
         var it = dlg.item, type = dlg.type;
         var im = $('afxGrid')._imgs && $('afxGrid')._imgs[index];
         if (!it || !im || dlg.busy) return;
         dlg.busy = true;
         button.disabled = true;
         button.textContent = 'Applying…';
-        ApiClient.ajax({
-            type: 'POST',
-            url: ApiClient.getUrl('Items/' + it.id + '/RemoteImages/Download', {
-                Type: type, ImageUrl: im.Url, ProviderName: im.ProviderName
-            })
-        }).then(function () {
+        try {
+            await addAndReplace(it, type, function () {
+                return ApiClient.ajax({
+                    type: 'POST',
+                    url: ApiClient.getUrl('Items/' + it.id + '/RemoteImages/Download', { Type: type, ImageUrl: im.Url, ProviderName: im.ProviderName })
+                });
+            });
             note('Applied. Jellyfin may take a few seconds to show the new image everywhere.', 'is-ok');
             button.textContent = 'Applied ✓';
-            return applied(it, type);
-        }).catch(function (e) {
+            await applied(it, type);
+            loadOriginals(it);
+        } catch (e) {
             button.disabled = false;
             button.textContent = 'Use This';
-            note('Could not apply that image' + (e && e.status ? ' (server said ' + e.status + ')' : '') + '.', 'is-err');
-        }).then(function () { dlg.busy = false; });
+            note('Could not apply that image: ' + errText(e) + '.', 'is-err');
+        }
+        dlg.busy = false;
     }
 
     function readBase64(file) {
@@ -694,24 +697,21 @@
         });
     }
 
-    function uploadFile(file) {
+    async function uploadFile(file) {
         var it = dlg.item, type = dlg.type;
         if (!it || !file || dlg.busy) return;
         dlg.busy = true;
         note('Uploading…');
-        readBase64(file).then(function (data) {
-            return ApiClient.ajax({
-                type: 'POST',
-                url: ApiClient.getUrl('Items/' + it.id + '/Images/' + type),
-                data: data,
-                contentType: file.type
-            });
-        }).then(function () {
+        try {
+            await addAndReplace(it, type, function () { return postImage(it, type, file); });
             note('Uploaded.', 'is-ok');
-            return applied(it, type);
-        }).catch(function (e) {
-            note('Upload failed' + (e && e.status ? ' (server said ' + e.status + ')' : '') + '.', 'is-err');
-        }).then(function () { dlg.busy = false; $('afxFile').value = ''; });
+            await applied(it, type);
+            loadOriginals(it);
+        } catch (e) {
+            note('Upload failed: ' + errText(e) + '.', 'is-err');
+        }
+        dlg.busy = false;
+        $('afxFile').value = '';
     }
 
     function refreshMeta() {
@@ -779,18 +779,30 @@
         await afxFetch('ArtworkFixer/Originals/' + it.id, { method: 'POST', body: blob, headers: { 'Content-Type': 'application/octet-stream' } }, { type: type });
     }
 
-    /* Replaces the title's image of this type. For backdrops the new image takes the place of the first backdrop,
-       whether Jellyfin replaces it or adds the upload as an extra backdrop. */
-    async function replaceImage(it, type, blob, original, skipKeep) {
+    function errText(e) {
+        if (!e) return 'unknown error';
+        if (e.message) return e.message;
+        if (e.status) return 'server said ' + e.status;
+        return String(e);
+    }
+
+    /* Runs add() to put a new image on the title, keeping a copy of the old one first if Keep Originals is on.
+       Jellyfin adds a new backdrop alongside the existing ones, so for backdrops the new image is then moved to
+       the front and the backdrop it replaces is deleted. Posters and logos are replaced by Jellyfin itself. */
+    async function addAndReplace(it, type, add, original, skipKeep) {
         if (!skipKeep) await keepOriginal(it, type, original);
-        if (type !== 'Backdrop') { await postImage(it, type, blob); return; }
+        if (type !== 'Backdrop') { await add(); return; }
         var before = await backdropCount(it.id);
-        await postImage(it, 'Backdrop', blob);
+        await add();
         var after = await backdropCount(it.id);
         if (before > 0 && after > before) {
             await ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('Items/' + it.id + '/Images/Backdrop/' + (after - 1) + '/Index', { newIndex: 0 }) });
             await ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('Items/' + it.id + '/Images/Backdrop/1') });
         }
+    }
+
+    async function replaceImage(it, type, blob, original, skipKeep) {
+        await addAndReplace(it, type, function () { return postImage(it, type, blob); }, original, skipKeep);
     }
 
     /* ---------- upscaler ---------- */
